@@ -1,7 +1,7 @@
 import { ConnectionClosedError, DisconnectReason, HeartbeatAction, HeartbeatInterceptPlugin, IAction, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
-import { filter, fromEvent, lastValueFrom, noop, take } from 'rxjs';
+import { filter, fromEvent, lastValueFrom, take } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
-import { errorContaining } from '../client/utils/error-containing';
 import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
 import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
 
@@ -19,14 +19,14 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
     describe(`${mode} HeartbeatInterceptPlugin:`, () => {
 
         beforeEach(() => {
-            jasmine.clock().install();
+            vi.useFakeTimers();
         });
 
         afterEach(() => {
-            jasmine.clock().uninstall();
+            vi.useRealTimers();
         })
 
-        it('should throw disconnect error when client was silent before resolving runner', async () => {
+        test('should throw disconnect error when client was silent before resolving runner', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -44,24 +44,27 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.clientPort, 'postMessage');
-            jasmine.clock().tick(6);
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(apartResolversManager.client.resolve(ExecutableStubRunner))
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+            await expect(apartResolversManager.client.resolve(ExecutableStubRunner)).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
+                    disconnectReason: DisconnectReason.ConnectionLost
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should throw disconnect error when client was silent during execute method', async () => {
+        test('should throw disconnect error when client was silent during execute method', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     runners: [{
@@ -87,27 +90,30 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             await apartResolversManager.run();
 
             const runner = await apartResolversManager.client.resolve(EXECUTABLE_STUB_RUNNER_TOKEN);
-            spyOn(apartResolversManager.clientPort, 'postMessage');
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
             const executeResult$ = runner.delay(10);
-            jasmine.clock().tick(6);
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(executeResult$)
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            await expect(executeResult$).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost,
-                        runnerName: ExecutableStubRunner.name,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    runnerName: ExecutableStubRunner.name,
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should throw disconnect error when host was silent before resolving runner', async () => {
+        test('should throw disconnect error when host was silent before resolving runner', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -125,24 +131,27 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.hostPort, 'postMessage');
-            jasmine.clock().tick(6);
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(apartResolversManager.client.resolve(ExecutableStubRunner))
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+            await expect(apartResolversManager.client.resolve(ExecutableStubRunner)).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
+                    disconnectReason: DisconnectReason.ConnectionLost
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
             
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should throw disconnect error when host was silent during execute method', async () => {
+        test('should throw disconnect error when host was silent during execute method', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     runners: [{
@@ -168,27 +177,30 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             await apartResolversManager.run();
 
             const runner = await apartResolversManager.client.resolve(EXECUTABLE_STUB_RUNNER_TOKEN);
-            spyOn(apartResolversManager.hostPort, 'postMessage');
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
             const executeResult$ = runner.delay(10);
-            jasmine.clock().tick(6);
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(executeResult$)
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            await expect(executeResult$).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost,
-                        runnerName: ExecutableStubRunner.name,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    runnerName: ExecutableStubRunner.name,
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should throw disconnect error when client and host was silent before resolving runner', async () => {
+        test('should throw disconnect error when client and host was silent before resolving runner', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -206,25 +218,30 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.clientPort, 'postMessage');
-            spyOn(apartResolversManager.hostPort, 'postMessage');
-            jasmine.clock().tick(6);
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(apartResolversManager.client.resolve(ExecutableStubRunner))
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+            await expect(apartResolversManager.client.resolve(ExecutableStubRunner)).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
+                    disconnectReason: DisconnectReason.ConnectionLost
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should throw disconnect error when client and host was silent during execute method', async () => {
+        test('should throw disconnect error when client and host was silent during execute method', async () => {
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     runners: [{
@@ -250,30 +267,35 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             await apartResolversManager.run();
 
             const runner = await apartResolversManager.client.resolve(EXECUTABLE_STUB_RUNNER_TOKEN);
-            spyOn(apartResolversManager.clientPort, 'postMessage');
-            spyOn(apartResolversManager.hostPort, 'postMessage');
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
             const executeResult$ = runner.delay(10);
-            jasmine.clock().tick(6);
+            vi.advanceTimersByTime(6);
 
-            await expectAsync(executeResult$)
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            await expect(executeResult$).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.ConnectionLost,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.ConnectionLost,
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.ConnectionLost,
-                        runnerName: ExecutableStubRunner.name,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                    }),
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    runnerName: ExecutableStubRunner.name,
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                }),
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should call disconnect callback when client and host was silent', async () => {
-            const clientDisconnectCallbackSpy = jasmine.createSpy('client disconnect callback');
-            const hostDisconnectCallbackSpy = jasmine.createSpy('host disconnect callback');
+        test('should call disconnect callback when client and host was silent', async () => {
+            const clientDisconnectCallbackSpy = vi.fn().mockName('client disconnect callback');
+            const hostDisconnectCallbackSpy = vi.fn().mockName('host disconnect callback');
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -293,20 +315,25 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.clientPort, 'postMessage');
-            spyOn(apartResolversManager.hostPort, 'postMessage');
-            jasmine.clock().tick(6);
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(6);
 
-            expect(clientDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
-            expect(hostDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
+            expect(clientDisconnectCallbackSpy).calledOnceWith();
+            expect(hostDisconnectCallbackSpy).calledOnceWith();
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should call disconnect callback when client was silent ', async () => {
-            const clientDisconnectCallbackSpy = jasmine.createSpy('client disconnect callback');
-            const hostDisconnectCallbackSpy = jasmine.createSpy('host disconnect callback');
+        test('should call disconnect callback when client was silent ', async () => {
+            const clientDisconnectCallbackSpy = vi.fn().mockName('client disconnect callback');
+            const hostDisconnectCallbackSpy = vi.fn().mockName('host disconnect callback');
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -322,32 +349,35 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
                         receiveTimeout: 5,
                         onConnectionLost: hostDisconnectCallbackSpy,
                     })]
-                }
+                },
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.clientPort, 'postMessage');
-            jasmine.clock().tick(3);
+            vi.spyOn(apartResolversManager.clientPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent client MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(3);
             await waitHeartbeatPulseAction(apartResolversManager.clientPort);
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
 
             expect(clientDisconnectCallbackSpy).not.toHaveBeenCalled();
-            expect(hostDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
+            expect(hostDisconnectCallbackSpy).calledOnceWith();
 
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
             await waitHeartbeatPulseAction(apartResolversManager.clientPort);
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
             
-            expect(clientDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
-            expect(hostDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
+            expect(clientDisconnectCallbackSpy).calledOnceWith();
+            expect(hostDisconnectCallbackSpy).calledOnceWith();
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
 
-        it('should call disconnect callback when host was silent ', async () => {
-            const clientDisconnectCallbackSpy = jasmine.createSpy('client disconnect callback');
-            const hostDisconnectCallbackSpy = jasmine.createSpy('host disconnect callback');
+        test('should call disconnect callback when host was silent ', async () => {
+            const clientDisconnectCallbackSpy = vi.fn().mockName('client disconnect callback');
+            const hostDisconnectCallbackSpy = vi.fn().mockName('host disconnect callback');
             const apartResolversManager = resolverFactory({
                 clientConfig: {
                     plugins: [new HeartbeatInterceptPlugin({
@@ -367,23 +397,26 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             });
             await apartResolversManager.run();
 
-            spyOn(apartResolversManager.hostPort, 'postMessage');
-            jasmine.clock().tick(3);
+            vi.spyOn(apartResolversManager.hostPort, 'postMessage').mockImplementation(
+                vi.fn().mockName('silent host MessagePort.postMessage')
+            );
+            vi.advanceTimersByTime(3);
             await waitHeartbeatPulseAction(apartResolversManager.hostPort);
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
 
-            expect(clientDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
+            expect(clientDisconnectCallbackSpy).calledOnceWith();
             expect(hostDisconnectCallbackSpy).not.toHaveBeenCalled();
 
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
             await waitHeartbeatPulseAction(apartResolversManager.hostPort);
-            jasmine.clock().tick(3);
+            vi.advanceTimersByTime(3);
 
-            expect(clientDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
-            expect(hostDisconnectCallbackSpy).toHaveBeenCalledOnceWith();
+            expect(clientDisconnectCallbackSpy).calledOnceWith();
+            expect(hostDisconnectCallbackSpy).calledOnceWith();
 
             // Destroying errors are expected because the connection was lost
-            await apartResolversManager.destroy().catch(noop);
+            // eslint-disable-next-line unicorn/prefer-await
+            await apartResolversManager.destroy().catch(vi.fn().mockName('expected error during destroy'));
         });
     })
 );

@@ -1,7 +1,7 @@
-import { ErrorCollector } from './error-collector';
-import { HalfPromisedIterator, HALF_PROMISED_ITERATOR_DONE } from './half-promised-iterator';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { WorkerRunnerMultipleError } from '../errors/worker-runner-error';
+import { ErrorCollector } from './error-collector';
+import { HALF_PROMISED_ITERATOR_DONE, HalfPromisedIterator } from './half-promised-iterator';
 
 // TODO Implement a fake promise that will call the callback immediately when there is no need to wait
 
@@ -37,18 +37,22 @@ export function parallelPromises<I, O>({
         let isIterateEnded = false;
 
         function checkFinal(): void {
-            if (isIterateEnded && handledValuesLength >= allValuesLength) {
-                try {
-                    completeFunction();
-                } catch (error) {
-                    reject(error);
-                    return;
-                }
-                const sortedKeys = [...mappedValuesMap.keys()].sort((first, second) => first - second);
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                const mappedResult = sortedKeys.map(key => mappedValuesMap.get(key)!);
-                resolve(mappedResult);
+            if (!isIterateEnded || handledValuesLength < allValuesLength) {
+            	return;
             }
+
+            try {
+                completeFunction();
+            } catch (error) {
+                // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+                reject(error);
+                return;
+            }
+            const sortedKeys = [...mappedValuesMap.keys()].sort((first, second) => first - second);
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            const mappedResult = sortedKeys.map(key => mappedValuesMap.get(key)!);
+            resolve(mappedResult);
+
         }
 
         async function cancelError(rest: I): Promise<void> {
@@ -82,13 +86,15 @@ export function parallelPromises<I, O>({
         }
 
         function onError(): void {
-            if (mappedValuesMap.size > 0) {
-                handledValuesLength -= mappedValuesMap.size;
-                for (const needCancelMappedValue of mappedValuesMap.values()) {
-                    void cancelMapped(needCancelMappedValue);
-                }
-                mappedValuesMap.clear();
+            if (mappedValuesMap.size === 0) {
+            	return;
             }
+
+            handledValuesLength -= mappedValuesMap.size;
+            for (const needCancelMappedValue of mappedValuesMap.values()) {
+                void cancelMapped(needCancelMappedValue);
+            }
+            mappedValuesMap.clear();
         }
 
         function addMapped(index: number, value: O): void {
@@ -118,7 +124,9 @@ export function parallelPromises<I, O>({
                 const index = allValuesLength;
                 if (mappedResult instanceof Promise) {
                     mappedResult
+                        // eslint-disable-next-line unicorn/prefer-await
                         .then(response => addMapped(index, response))
+                        // eslint-disable-next-line unicorn/prefer-await
                         .catch(error => {
                             errorCollector.addError(error);
                             void cancelError(value);
@@ -137,7 +145,6 @@ export function parallelPromises<I, O>({
         }
 
         async function iterateAsync(halfPromisedIterator: HalfPromisedIterator<I>): Promise<void> {
-            // eslint-disable-next-line no-constant-condition
             while (true) {
                 const iterateValue = await halfPromisedIterator();
                 if (iterateValue === HALF_PROMISED_ITERATOR_DONE) {

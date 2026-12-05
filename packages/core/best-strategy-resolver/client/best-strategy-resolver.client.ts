@@ -49,7 +49,7 @@ export class BestStrategyResolverClient {
         return new Promise<IBestStrategyResolverClientResolvedConnection>((resolve, reject) => {
             // eslint-disable-next-line prefer-const
             let stopCallback: () => void;
-            let connectActionWasSended = false;
+            let wasConnectActionSended = false;
             const handler = (action: unknown) => {
                 if (!isAction<IBestStrategyResolverHostAction>(action)) {
                     return;
@@ -57,8 +57,8 @@ export class BestStrategyResolverClient {
                 const isPingOrPongAction
                     = action.type === BestStrategyResolverHostActions.Ping
                     || action.type === BestStrategyResolverHostActions.Pong
-                if (isPingOrPongAction && !connectActionWasSended) {
-                    connectActionWasSended = true;
+                if (isPingOrPongAction && !wasConnectActionSended) {
+                    wasConnectActionSended = true;
                     this.connectionChannel.sendAction({
                         type: BestStrategyResolverClientActions.Connect,
                         strategies: this.availableConnectionStrategies.map(strategy => strategy.type),

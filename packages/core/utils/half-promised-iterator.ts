@@ -1,5 +1,6 @@
 import { Nominal } from '../types/nominal';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 declare const halfPromisedIteratorDone: unique symbol;
 type HalfPromisedIteratorDone = Nominal<typeof halfPromisedIteratorDone>
 export const HALF_PROMISED_ITERATOR_DONE: HalfPromisedIteratorDone = Object.freeze({

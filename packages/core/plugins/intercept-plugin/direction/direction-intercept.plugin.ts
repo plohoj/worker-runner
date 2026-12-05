@@ -1,7 +1,7 @@
 import { IInterceptPlugin } from '../intercept.plugin';
-import { DirectionConnectionChannelInterceptor, IDirectionConnectionIdentificationCheckerConfig } from './direction.connection-channel-interceptor';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { RunnerResolverHostBase } from '../../../runner-resolver/host/runner-resolver.host';
+import { DirectionConnectionChannelInterceptor, IDirectionConnectionIdentificationCheckerConfig } from './direction.connection-channel-interceptor';
 
 export interface IDirectionConnectionIdentificationStrategyClientConfig {
     from: string;

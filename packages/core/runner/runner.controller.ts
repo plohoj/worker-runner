@@ -18,6 +18,7 @@ export class RunnerController {
     }
 
     public static isRunnerController(instance: unknown): instance is RunnerController {
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         return !!(instance as RunnerController | undefined)?.[RUNNER_ENVIRONMENT_CLIENT];
     }
 

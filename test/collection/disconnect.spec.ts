@@ -1,8 +1,8 @@
 import { ConnectionClosedError, DisconnectReason, ResolvedRunner, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
-import { errorContaining } from '../client/utils/error-containing';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { ExecutableStubRunner, EXECUTABLE_STUB_RUNNER_TOKEN } from '../common/stubs/executable-stub.runner';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
 import { WithOtherInstanceStubRunner } from '../common/stubs/with-other-instance-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
@@ -17,7 +17,7 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('with Resolved Runner in arguments', async () => {
+        test('with Resolved Runner in arguments', async () => {
             const storageData = {
                 id: 5326,
                 type: 'STORAGE_DATA',
@@ -31,44 +31,43 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
 
             await executableStubRunner.disconnect();
 
-            await expectAsync(withOtherInstanceStubRunner.getInstanceStage())
-                .toBeResolvedTo(storageData);
+            await expect(withOtherInstanceStubRunner.getInstanceStage()).resolves.toEqual(storageData);
         });
 
-        it('should throw an error when disconnecting after disconnecting', async () => {
+        test('should throw an error when disconnecting after disconnecting', async () => {
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
 
             await executableStubRunner.disconnect();
 
-            await expectAsync(executableStubRunner.disconnect())
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.RunnerDisconnected,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                        runnerName: ExecutableStubRunner.name,
-                    }),
+            await expect(executableStubRunner.disconnect()).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDisconnected,
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                    runnerName: ExecutableStubRunner.name,
+                }),
+                disconnectReason: DisconnectReason.RunnerDisconnected,
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
         });
 
-        it('should throw a disconnect error after destroying', async () => {
+        test('should throw a disconnect error after destroying', async () => {
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
 
             await executableStubRunner.destroy();
 
-            await expectAsync(executableStubRunner.disconnect())
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.RunnerDestroyed,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                        runnerName: ExecutableStubRunner.name,
-                    }),
+            await expect(executableStubRunner.disconnect()).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                    runnerName: ExecutableStubRunner.name,
+                }),
+                disconnectReason: DisconnectReason.RunnerDestroyed,
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
         });
     }),
 );
@@ -85,8 +84,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should not destroy a previously obtained additional Runner during disconnecting the main Runner', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('should not destroy a previously obtained additional Runner during disconnecting the main Runner', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
 
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
             const withOtherInstanceStubRunner = await resolver
@@ -97,8 +96,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             expect(destroySpy).not.toHaveBeenCalled();
         });
 
-        it('should destroy a previously obtained additional Resolved Runner when additional Runner was mark for transfer during disconnecting the main Runner', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('should destroy a previously obtained additional Resolved Runner when additional Runner was mark for transfer during disconnecting the main Runner', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
 
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
             const withOtherInstanceStubRunner = await resolver
@@ -106,7 +105,7 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
 
             expect(destroySpy).not.toHaveBeenCalled();
             await withOtherInstanceStubRunner.disconnect();
-            expect(destroySpy).toHaveBeenCalledOnceWith();
+            expect(destroySpy).calledOnceWith();
         });
     }),
 );

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
 import { ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
@@ -15,49 +16,49 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should destroy the wrapped Runner argument for the wrapped Runner only once after disconnecting all links', async () => {
+        test('should destroy the wrapped Runner argument for the wrapped Runner only once after disconnecting all links', async () => {
             const storageData = {
                 id: 5326,
                 type: 'STORAGE_DATA',
             };
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
             const executableStubRunner = new ExecutableStubRunner(storageData);
             const resolvedExecutableStubRunner = resolver.wrapRunner(executableStubRunner);
             const withOtherInstanceResolverStub = new WithOtherInstanceStubRunner<typeof storageData>();
             const resolvedWithOtherInstanceResolverStub = resolver.wrapRunner(withOtherInstanceResolverStub);
 
-            await expectAsync(resolvedWithOtherInstanceResolverStub.pullInstanceStage(resolvedExecutableStubRunner))
-                .toBeResolvedTo(storageData);
+            await expect(resolvedWithOtherInstanceResolverStub.pullInstanceStage(resolvedExecutableStubRunner))
+                .resolves.toEqual(storageData);
 
             expect(destroySpy).not.toHaveBeenCalled();
             await resolvedWithOtherInstanceResolverStub.destroy();
             expect(destroySpy).not.toHaveBeenCalled();
             await resolvedExecutableStubRunner.disconnect();
-            expect(destroySpy).toHaveBeenCalledOnceWith();
+            expect(destroySpy).calledOnceWith();
         });
 
-        it('should destroy the wrapped Runner argument for the wrapped Runner only once after destroy original Runner', async () => {
+        test('should destroy the wrapped Runner argument for the wrapped Runner only once after destroy original Runner', async () => {
             const storageData = {
                 id: 5326,
                 type: 'STORAGE_DATA',
             };
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
             const executableStubRunner = new ExecutableStubRunner(storageData);
             const resolvedExecutableStubRunner = resolver.wrapRunner(executableStubRunner);
             const withOtherInstanceResolverStub = new WithOtherInstanceStubRunner<typeof storageData>();
             const resolvedWithOtherInstanceResolverStub = resolver.wrapRunner(withOtherInstanceResolverStub);
 
-            await expectAsync(resolvedWithOtherInstanceResolverStub.pullInstanceStage(resolvedExecutableStubRunner))
-                .toBeResolvedTo(storageData);
+            await expect(resolvedWithOtherInstanceResolverStub.pullInstanceStage(resolvedExecutableStubRunner))
+                .resolves.toEqual(storageData);
 
             expect(destroySpy).not.toHaveBeenCalled();
             await resolvedWithOtherInstanceResolverStub.destroy();
             expect(destroySpy).not.toHaveBeenCalled();
             await resolvedExecutableStubRunner.destroy();
-            expect(destroySpy).toHaveBeenCalledOnceWith();
+            expect(destroySpy).calledOnceWith();
         });
 
-        it('should wrap Runner without configuration', async () => {
+        test('should wrap Runner without configuration', async () => {
             const helloMessage = 'Hello';
             const runnerSub = new class RunnerStub {
                 public getHelloMessage() {
@@ -67,7 +68,7 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
 
             const resolvedRunnerSub = resolver.wrapRunner(runnerSub);
 
-            await expectAsync(resolvedRunnerSub.getHelloMessage()).toBeResolvedTo(helloMessage)
+            await expect(resolvedRunnerSub.getHelloMessage()).resolves.toEqual(helloMessage)
         });
     }),
 );

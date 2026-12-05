@@ -1,9 +1,8 @@
 import { ConnectionClosedError, DisconnectReason, ProxyReceiveConnectionChannelInterceptor, ResolvedRunner, RUNNER_ENVIRONMENT_CLIENT, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
-import { RxRunnerEmitError, RX_WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/rx';
-import { lastValueFrom, noop, Observable, NEVER, tap, of } from 'rxjs';
+import { RX_WORKER_RUNNER_ERROR_MESSAGES, RxRunnerEmitError } from '@worker-runner/rx';
+import { lastValueFrom, NEVER, Observable, of, tap } from 'rxjs';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
-import { errorContaining } from '../client/utils/error-containing';
-import { isIE } from '../client/utils/is-internet-explorer';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
 import { ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
 import { RxStubRunner } from '../common/stubs/rx-stub.runner';
@@ -20,38 +19,37 @@ each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should emit', async () => {
+        test('should emit', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
 
             const observable = await rxStubRunner.emitMessages(['Book', 'Pen'])
 
-            await expectAsync(lastValueFrom(observable)).toBeResolvedTo('Pen');
+            await expect(lastValueFrom(observable)).resolves.toBe('Pen');
 
             // destroy
             await rxStubRunner.destroy();
         });
 
-        it('should emit with delay', async () => {
+        test('should emit with delay', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
             const emitDelay = 4;
 
             const observable = await rxStubRunner.emitMessages(['Work', 'Job'], emitDelay);
 
-            await expectAsync(lastValueFrom(observable)).toBeResolvedTo('Job');
+            await expect(lastValueFrom(observable)).resolves.toBe('Job');
 
             // destroy
             await rxStubRunner.destroy();
         });
 
-        it('should throw connection error on emit stream after destroying Runner', async () => {
+        test('should throw connection error on emit stream after destroying Runner', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
 
             const observable = await rxStubRunner.emitMessages([], 7);
             await rxStubRunner.destroy();
 
-            await expectAsync(
-                lastValueFrom(observable),
-            ).toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            await expect(lastValueFrom(observable)).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
                 message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
                     // token: RxStubRunner.name, // TODO Use Runner name in plugins for informative error messages
@@ -59,19 +57,18 @@ each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
                 }),
                 disconnectReason: DisconnectReason.RunnerDestroyed,
                 name: ConnectionClosedError.name,
-                stack: jasmine.stringMatching(/.+/),
-            }));
+                stack: expect.stringMatching(/.+/),
+            });
         });
 
-        it('should throw connection error on error stream after destroying Runner', async () => {
+        test('should throw connection error on error stream after destroying Runner', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
 
             const observable = await rxStubRunner.emitError();
             await rxStubRunner.destroy();
 
-            await expectAsync(
-                lastValueFrom(observable)
-            ).toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            await expect(lastValueFrom(observable)).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
                 message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
                     // token: RxStubRunner.name,
@@ -79,11 +76,11 @@ each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
                 }),
                 disconnectReason: DisconnectReason.RunnerDestroyed,
                 name: ConnectionClosedError.name,
-                stack: jasmine.stringMatching(/.+/),
-            }));
+                stack: expect.stringMatching(/.+/),
+            });
         });
 
-        it('should emit Resolved Runner', async () => {
+        test('should emit Resolved Runner', async () => {
             const storageData = {
                 id: 5136,
                 type: 'STORAGE_DATA',
@@ -96,49 +93,49 @@ each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
             ) as Observable<ResolvedRunner<ExecutableStubRunner<typeof storageData>>>;
             const executableStubRunner = await lastValueFrom(observable);
 
-            await expectAsync(executableStubRunner.getStage()).toBeResolvedTo(storageData);
+            await expect(executableStubRunner.getStage()).resolves.toEqual(storageData);
         });
 
-        it('should emit error', async () => {
+        test('should emit error', async () => {
             const errorData = {
                 id: 5166,
                 type: 'ERROR',
             };
             const rxStubRunner = await resolver.resolve(RxStubRunner);
-            const expectedProperty: Record<string, unknown> = {
+            const expectedProperty = {
+                constructor: RxRunnerEmitError,
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string
                 message: String(errorData),
                 name: RxRunnerEmitError.name,
-            };
-            if (!isIE) {
-                expectedProperty.stack = jasmine.stringMatching(/.+/);
-            }
+                stack: expect.stringMatching(/.+/),
+            } satisfies Record<string, unknown>;
 
             const observable = await rxStubRunner.emitError(errorData);
 
-            await expectAsync(lastValueFrom(observable))
-                .toBeRejectedWith(errorContaining(RxRunnerEmitError, expectedProperty));
+            await expect(lastValueFrom(observable)).rejects.toMatchObject(expectedProperty);
         });
 
-        it('should retranslate emit from anther Runner stream', async () => {
+        test('should retranslate emit from anther Runner stream', async () => {
             const firstRxStubRunner = await resolver.resolve(RxStubRunner);
             const secondRxStubRunner = await resolver.resolve(RxStubRunner);
 
             const observable = await secondRxStubRunner.getObservableFromOtherRxStub(firstRxStubRunner, ['Work', 'Job']);
 
-            await expectAsync(lastValueFrom(observable)).toBeResolvedTo('Job');
+            await expect(lastValueFrom(observable)).resolves.toEqual('Job');
         });
 
-        it('should throw connection error after subscribing and then destroying Runner', async () => {
+        test('should throw connection error after subscribing and then destroying Runner', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
             
             const observable = await rxStubRunner.emitMessages([], 5);
-            observable.subscribe({error: noop});
+            observable.subscribe({error: vi.fn().mockName('expected error')});
             // eslint-disable-next-line @typescript-eslint/no-floating-promises
             rxStubRunner.destroy();
 
-            await expectAsync(
+            await expect(
                 lastValueFrom(observable),
-            ).toBeRejectedWith(errorContaining(ConnectionClosedError, {
+            ).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
                 message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
                     // token: RxStubRunner.name,
@@ -146,16 +143,16 @@ each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
                 }),
                 disconnectReason: DisconnectReason.RunnerDestroyed,
                 name: ConnectionClosedError.name,
-                stack: jasmine.stringMatching(/.+/),
-            }));
+                stack: expect.stringMatching(/.+/),
+            });
 
             // destroy
-            spyOn(console, 'error');
+            vi.spyOn(console, 'error').mockImplementation(vi.fn().mockName('console error log'));
             await resolver.destroy();
             await resolver.run();
         });
 
-        it('should pass Observable for Runner as argument', async () => {
+        test('should pass Observable for Runner as argument', async () => {
             const message = 'stub:customMessage';
             const observable = of(message);
             const rxStubRunner = await resolver.resolve(RxStubRunner);
@@ -179,14 +176,15 @@ each(pickResolverFactories('Rx', 'Local', 'Repeat'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should emit error before sync unsubscribe was called', async () => {
+        test('should emit error before sync unsubscribe was called', async () => {
             const rxStubRunner = await resolver.resolve(RxStubRunner);
-            const errorSpy = jasmine.createSpy();
+            const errorSpy = vi.fn();
 
             const observable = await rxStubRunner.emitError();
             observable.subscribe({error: errorSpy}).unsubscribe();
 
-            expect(errorSpy).toHaveBeenCalledWith(errorContaining(RxRunnerEmitError, {
+            expect(errorSpy).toHaveBeenCalledWith(expect.objectContaining({
+                constructor: RxRunnerEmitError,
                 name: RxRunnerEmitError.name,
                 message: RX_WORKER_RUNNER_ERROR_MESSAGES.EMITTED_ERROR(),
             }));
@@ -206,9 +204,9 @@ each(pickResolverFactories('Rx', 'Local'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should unsubscribe from original Observable', async () => {
-            const subscribeSpy: jasmine.Spy<() => void> = jasmine.createSpy('subscribe');
-            const unsubscribeSpy: jasmine.Spy<() => void> = jasmine.createSpy('unsubscribe');
+        test('should unsubscribe from original Observable', async () => {
+            const subscribeSpy = vi.fn<() => void>().mockName('subscribe');
+            const unsubscribeSpy = vi.fn<() => void>().mockName('unsubscribe');
             const rxUnsubscribeRunner = await resolver.resolve(class UnsubscribeRunnerStub {
                 getObservable(): Observable<void> {
                     return NEVER.pipe(
@@ -224,11 +222,11 @@ each(pickResolverFactories('Rx', 'Local'), (mode, resolverFactory) =>
             observable.subscribe().unsubscribe();
             await rxUnsubscribeRunner.destroy();
 
-            expect(subscribeSpy).toHaveBeenCalledOnceWith();
-            expect(unsubscribeSpy).toHaveBeenCalledOnceWith();
+            expect(subscribeSpy).calledOnceWith();
+            expect(unsubscribeSpy).calledOnceWith();
         });
 
-        it('should cancel receive Observable as an argument for non-existing method', async () => {
+        test('should cancel receive Observable as an argument for non-existing method', async () => {
             class ObservableRunnerStub {
                 subscribeToObservable(observable: Observable<void>): void {
                     observable.subscribe();
@@ -238,7 +236,7 @@ each(pickResolverFactories('Rx', 'Local'), (mode, resolverFactory) =>
             Object.assign(ObservableRunnerStub.prototype, {
                 subscribeToObservable: undefined,
             });
-            function checkRxProxy(): boolean {
+            function hasRxProxy(): boolean {
                 const runnerActionController = rxSubscribeRunner[RUNNER_ENVIRONMENT_CLIENT]['actionController'];
                 const interceptors = [...runnerActionController.connectionChannel.interceptorsComposer['interceptors']];
                 return interceptors.some(interceptor => 
@@ -246,11 +244,13 @@ each(pickResolverFactories('Rx', 'Local'), (mode, resolverFactory) =>
                 );
             }
 
-            expect(checkRxProxy()).withContext('before calling a non-existing method').toBeFalse();
-            const promise$ = rxSubscribeRunner.subscribeToObservable(NEVER).catch(noop);
-            expect(checkRxProxy()).withContext('after calling a non-existing method').toBeTrue();
+            expect(hasRxProxy(), 'before calling a non-existing method').toBe(false);
+            const promise$ = rxSubscribeRunner.subscribeToObservable(NEVER)
+                // eslint-disable-next-line unicorn/prefer-await
+                .catch(vi.fn().mockName('expected error'));
+            expect(hasRxProxy(), 'after calling a non-existing method').toBe(true);
             await promise$;
-            expect(checkRxProxy()).withContext('after waiting for call to a non-existing method to complete').toBeFalse();
+            expect(hasRxProxy(), 'after waiting for call to a non-existing method to complete').toBe(false);
         });
     })
 );

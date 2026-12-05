@@ -1,15 +1,15 @@
-import { IRunnerMessageConfig, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { formatWorkerRunnerName, IRunnerMessageConfig } from '@worker-runner/core';
 
 export const RX_WORKER_RUNNER_ERROR_MESSAGES = {
     
-    SUBSCRIPTION_NOT_FOUND(config: Readonly<IRunnerMessageConfig> = {}): string {
-        return `Subscription of a completed method${WORKER_RUNNER_ERROR_MESSAGES.formatRunnerInfo(config)} not found`;
+    SUBSCRIPTION_NOT_FOUND(config: IRunnerMessageConfig = {}): string {
+        return `Subscription of a completed method${formatWorkerRunnerName(config)} not found`;
     },
-    SUBSCRIBER_NOT_FOUND(config: Readonly<IRunnerMessageConfig> = {}): string {
-        return `The subscriber${WORKER_RUNNER_ERROR_MESSAGES.formatRunnerInfo(config)}`
+    SUBSCRIBER_NOT_FOUND(config: IRunnerMessageConfig = {}): string {
+        return `The subscriber${formatWorkerRunnerName(config)}`
             + ` was not found after the event was emitted`;
     },
-    EMITTED_ERROR(config: Readonly<IRunnerMessageConfig> = {}): string {
-        return `Subscription${WORKER_RUNNER_ERROR_MESSAGES.formatRunnerInfo(config)} rejected error`;
+    EMITTED_ERROR(config: IRunnerMessageConfig = {}): string {
+        return `Subscription${formatWorkerRunnerName(config)} rejected error`;
     },
 };

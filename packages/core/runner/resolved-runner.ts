@@ -9,15 +9,16 @@ export type ResolvedData<T>
         ? ResolvedData<TD>
         : T;
 
-type ResolvedRunnerArgument<T> = T extends IRunnerSerializedParameter
-    ? T extends ResolvedRunner<unknown>
-        ? T
-        : T extends TransferableJsonLike
-            ? T extends JsonLike
-                ? T
-                : TransferRunnerData<T>
-            : T
-        : never;
+type ResolvedRunnerArgument<T>
+    = T extends IRunnerSerializedParameter
+        ? T extends ResolvedRunner<unknown>
+            ? T
+            : T extends TransferableJsonLike
+                ? T extends JsonLike
+                    ? T
+                    : TransferRunnerData<T>
+                : T
+            : never;
 
 export type ResolvedRunnerArguments<T extends unknown[]> = { [P in keyof T]: ResolvedRunnerArgument<T[P]> };
 

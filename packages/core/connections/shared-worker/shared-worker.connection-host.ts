@@ -38,7 +38,7 @@ export class SharedWorkerConnectionHost implements IBaseConnectionHost {
         for (const connection of this.connections) {
             connection.stop();
         }
-        this.connections.splice(0);
+        this.connections.length = 0;
     }
 
     private newPortConnection = (event: MessageEvent<unknown>) => {

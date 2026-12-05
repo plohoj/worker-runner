@@ -2,11 +2,13 @@
 export class ErrorStubRunner {
     constructor(errorMessage?: string) {
         if (errorMessage) {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
             throw errorMessage;
         }
     }
 
     public throwError(errorMessage: string): void {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
         throw errorMessage;
     }
 
@@ -16,8 +18,10 @@ export class ErrorStubRunner {
 
     public throwErrorInPromise(errorMessage: string, delay?: number): Promise<void> {
         if (delay) {
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
             return new Promise((resolve, reject) => setTimeout(() => reject(errorMessage), delay));
         }
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
         return Promise.reject(errorMessage);
     }
 

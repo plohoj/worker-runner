@@ -7,8 +7,8 @@ import { runners } from '../common/runner-list';
 new RunnerResolverHost({
     runners,
     connection: new IframeConnectionHost({
-        eventListenerTarget: window,
-        postMessageTarget: window,
+        eventListenerTarget: globalThis,
+        postMessageTarget: globalThis,
         connectionStrategies: [
             new MessageChannelConnectionStrategyHost(),
             new RepeatConnectionStrategyHost(),
@@ -31,8 +31,8 @@ new RxRunnerResolverHost({
         }),
     ],
     connection: new IframeConnectionHost({
-        eventListenerTarget: window,
-        postMessageTarget: window,
+        eventListenerTarget: globalThis,
+        postMessageTarget: globalThis,
         connectionStrategies: [
             new MessageChannelConnectionStrategyHost(),
             new RepeatConnectionStrategyHost(),

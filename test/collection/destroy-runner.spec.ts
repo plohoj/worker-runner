@@ -1,9 +1,9 @@
 import { ConnectionClosedError, DisconnectReason, RunnerDefinitionCollection, RunnerDestroyError, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
-import { errorContaining } from '../client/utils/error-containing';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
 import { ErrorStubRunner } from '../common/stubs/error-stub.runner';
-import { ExecutableStubRunner, EXECUTABLE_STUB_RUNNER_TOKEN } from '../common/stubs/executable-stub.runner';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
 import { WithOtherInstanceStubRunner } from '../common/stubs/with-other-instance-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
@@ -18,7 +18,7 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should destroy Runner', async () => {
+        test('should destroy Runner', async () => {
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
 
             const destroyData = await executableStubRunner.destroy();
@@ -26,61 +26,63 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
             expect(destroyData).toBe(undefined);
         });
 
-        it('should throw an error that occurred during Runner destroying', async () => {
+        test('should throw an error that occurred during Runner destroying', async () => {
             const errorStubRunner = await resolver.resolve(ErrorStubRunner);
 
             const destroyPromise$ = errorStubRunner.destroy();
 
-            await expectAsync(destroyPromise$).toBeRejectedWith(errorContaining(RunnerDestroyError, {
+            await expect(destroyPromise$).rejects.toMatchObject({
+                constructor: RunnerDestroyError,
                 message: WORKER_RUNNER_ERROR_MESSAGES.RUNNER_DESTROY_ERROR({
                     token: RunnerDefinitionCollection.generateTokenForRunnerConstructor(ErrorStubRunner),
                     runnerName: ErrorStubRunner.name,
                 }),
-                stack: jasmine.stringMatching(/.+/),
-                originalErrors: [errorContaining(Error, {
+                stack: expect.stringMatching(/.+/),
+                originalErrors: [{
+                    constructor: Error,
                     message: 'DESTROY_EXCEPTION',
                     name: Error.name,
-                    stack: jasmine.stringMatching(/.+/),
-                })],
-            }));
+                    stack: expect.stringMatching(/.+/),
+                }],
+            });
         });
 
-        it('should throw an error when calling a method from a second level Runner via a first level Runner, when the second level Runner has already been destroyed', async () => {
+        test('should throw an error when calling a method from a second level Runner via a first level Runner, when the second level Runner has already been destroyed', async () => {
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
             const withOtherInstanceStubRunner = await resolver
                 .resolve(WithOtherInstanceStubRunner, executableStubRunner);
 
             await executableStubRunner.destroy();
 
-            await expectAsync(withOtherInstanceStubRunner.getInstanceStage())
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.RunnerDestroyed,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                        runnerName: ExecutableStubRunner.name,
-                    }),
+            await expect(withOtherInstanceStubRunner.getInstanceStage()).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                    runnerName: ExecutableStubRunner.name,
+                }),
+                disconnectReason: DisconnectReason.RunnerDestroyed,
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
         });
 
-        it('should throw an error when destroying an already destroyed Runner', async () => {
+        test('should throw an error when destroying an already destroyed Runner', async () => {
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
 
             await executableStubRunner.destroy();
 
-            await expectAsync(executableStubRunner.destroy())
-                .toBeRejectedWith(errorContaining(ConnectionClosedError, {
-                    message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
-                        disconnectReason: DisconnectReason.RunnerDestroyed,
-                        token: EXECUTABLE_STUB_RUNNER_TOKEN,
-                        runnerName: ExecutableStubRunner.name,
-                    }),
+            await expect(executableStubRunner.destroy()).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                message: WORKER_RUNNER_ERROR_MESSAGES.CONNECTION_CLOSED({
                     disconnectReason: DisconnectReason.RunnerDestroyed,
-                    name: ConnectionClosedError.name,
-                    stack: jasmine.stringMatching(/.+/),
-                }));
+                    token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                    runnerName: ExecutableStubRunner.name,
+                }),
+                disconnectReason: DisconnectReason.RunnerDestroyed,
+                name: ConnectionClosedError.name,
+                stack: expect.stringMatching(/.+/),
+            });
         });
     }),
 );
@@ -97,13 +99,13 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should call the overridden destroy method during destroying of the Runner ', async () => {
+        test('should call the overridden destroy method during destroying of the Runner ', async () => {
             class DestroyableRunner {
                 public destroy(): void {
                     // stub
                 }
             }
-            const destroySpy = spyOn(DestroyableRunner.prototype, 'destroy');
+            const destroySpy = vi.spyOn(DestroyableRunner.prototype, 'destroy');
             const destroyableRunner = await resolver.resolve(DestroyableRunner);
 
             await destroyableRunner.destroy();
@@ -111,8 +113,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             expect(destroySpy).toHaveBeenCalled();
         });
         
-        it('should not destroy a previously obtained additional Runner during destroying the main Runner', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('should not destroy a previously obtained additional Runner during destroying the main Runner', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
 
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
             const withOtherInstanceStubRunner = await resolver
@@ -123,8 +125,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             expect(destroySpy).not.toHaveBeenCalled();
         });
 
-        it('should destroy a previously obtained additional Resolved Runner when additional Runner was mark for transfer during destroying the main Runner', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('should destroy a previously obtained additional Resolved Runner when additional Runner was mark for transfer during destroying the main Runner', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
 
             const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
             const withOtherInstanceStubRunner = await resolver
@@ -132,7 +134,7 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
 
             expect(destroySpy).not.toHaveBeenCalled();
             await withOtherInstanceStubRunner.destroy();
-            expect(destroySpy).toHaveBeenCalledOnceWith();
+            expect(destroySpy).calledOnceWith();
         });
     }),
 );

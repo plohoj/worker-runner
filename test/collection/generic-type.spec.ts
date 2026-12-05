@@ -1,9 +1,11 @@
-/* eslint-disable eslint-comments/disable-enable-pair */
+/* eslint-disable @eslint-community/eslint-comments/disable-enable-pair */
 /* eslint-disable @typescript-eslint/no-floating-promises */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
+/* eslint-disable @typescript-eslint/no-unused-expressions */
 import { IRunnerTokenIdentifier, PortalConnectionClient, ResolvedRunner, RunnerTokenIdentifier } from "@worker-runner/core";
 import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promise";
+import { describe, test } from 'vitest';
 
 // Type check:
 () => {
@@ -302,6 +304,7 @@ import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promis
         const check0 = await new RunnerResolverClient({
             connection: connectionStub,
             runners: [
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                 {token: 'Runner1'} as IRunnerTokenIdentifier<typeof Runner1>,
                 Runner2,
             ]}
@@ -316,6 +319,7 @@ import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promis
         const check1 = await new RunnerResolverClient({
             connection: connectionStub,
             runners: [
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                 {token: 'Runner1'} as IRunnerTokenIdentifier<typeof Runner1, 'Runner1'>,
                 Runner2,
             ]
@@ -330,9 +334,11 @@ import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promis
         const check2 = await new RunnerResolverClient({
             connection: connectionStub,
             runners: [
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                 {token: 'Runner1'} as IRunnerTokenIdentifier<typeof Runner1, 'Runner1'>,
                 Runner2,
             ]
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         }).resolve('Runner1' as string) satisfies ResolvedRunner<Runner1 | Runner2>;
         // @ts-expect-error
         check2.method1();
@@ -421,6 +427,7 @@ import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promis
         check2.method2();
         check2.method12();
 
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         const identifierWithOnlySoftToken = new RunnerTokenIdentifier({token: 'Runner1' as string});
         const check3 = await new RunnerResolverClient({
             connection: connectionStub,
@@ -438,3 +445,9 @@ import { RunnerResolverClient, RunnerResolverLocal } from "@worker-runner/promis
 
     // TODO generic test for Rx
 }
+
+describe('Types check', () => {
+    test('', () => {
+        // Stub
+    })
+});

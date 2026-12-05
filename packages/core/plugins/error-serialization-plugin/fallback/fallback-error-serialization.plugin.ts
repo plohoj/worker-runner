@@ -21,7 +21,7 @@ export class FallbackErrorSerializationPlugin implements IErrorSerializationPlug
         };
 
         if (!serializedError.stack) {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
+            // eslint-disable-next-line @typescript-eslint/unbound-method, unicorn/no-nonstandard-builtin-properties
             Error.captureStackTrace?.(serializedError, this.serializeError);
         }
         if (!serializedError.stack) {

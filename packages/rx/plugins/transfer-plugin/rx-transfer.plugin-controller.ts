@@ -1,5 +1,5 @@
-import { ConnectionClosedError, DisconnectReason, ErrorSerializationPluginsResolver, ITransferPluginController, ITransferPluginControllerConfig, ITransferPluginControllerReceiveDataConfig, ITransferPluginControllerTransferDataConfig, ITransferPluginPreparedData, ITransferPluginReceivedData, ITransferPluginsResolverReceiveDataConfig, normalizeError, PLUGIN_CANNOT_PROCESS_DATA, ProxyConnectionChannel, TransferPluginReceivedData, TransferPluginSendData, TransferPluginsResolver, WorkerRunnerIdentifier, WorkerRunnerUnexpectedError } from '@worker-runner/core';
-import { catchError, concatMap, defer, EMPTY, finalize, from, isObservable, map, merge, mergeMap, Observable, of, shareReplay, Subject, takeUntil, takeWhile, tap } from 'rxjs';
+import { ConnectionClosedError, DisconnectReason, ErrorSerializationPluginsResolver, IAction, ITransferPluginController, ITransferPluginControllerConfig, ITransferPluginControllerReceiveDataConfig, ITransferPluginControllerTransferDataConfig, ITransferPluginPreparedData, ITransferPluginReceivedData, ITransferPluginsResolverReceiveDataConfig, normalizeError, PLUGIN_CANNOT_PROCESS_DATA, ProxyConnectionChannel, TransferPluginReceivedData, TransferPluginSendData, TransferPluginsResolver, WorkerRunnerIdentifier, WorkerRunnerUnexpectedError } from '@worker-runner/core';
+import { catchError, concatMap, defer, EMPTY, finalize, from, isObservable, map, merge, mergeMap, Observable, of, share, Subject, takeUntil, takeWhile, tap } from 'rxjs';
 import { RxRunnerEmitError, RxSubscriptionNotFoundError } from '../../errors/runner-errors';
 import { observeEvent } from '../../utils/observe-event';
 import { RX_TRANSFER_TYPE } from './rx-transfer-plugin-data';
@@ -108,9 +108,9 @@ export class RxTransferPluginController implements ITransferPluginController {
             catchError((error: unknown) => {
                 if (config.actionController.connectionChannel.disconnectReason) {
                     throw error;
-                } else {
-                    sendErrorEmit(error);
                 }
+
+                sendErrorEmit(error);
                 return EMPTY;
             }),
             takeUntil(destroySubject),
@@ -179,13 +179,14 @@ export class RxTransferPluginController implements ITransferPluginController {
                     }
                     case RxTransferPluginHostAction.RX_ERROR: {
                         const deserializedError = this.errorSerialization.deserializeError(action.error);
+                        // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw deserializedError;
                     }
                     case RxTransferPluginHostAction.RX_NOT_FOUND:
                         throw new RxSubscriptionNotFoundError();
                     default:
                         throw new WorkerRunnerUnexpectedError({
-                            message: `Unexpected Action type "${action.type}" for Rx transfer plugin`,
+                            message: `Unexpected Action type "${(action as IAction).type}" for Rx transfer plugin`,
                         });
                 }
             }),
@@ -198,7 +199,7 @@ export class RxTransferPluginController implements ITransferPluginController {
                 }}
             ),
             tap({finalize: () => proxyConnection.destroy({ disconnectReason: DisconnectReason.ConnectionTransfer })}),
-            shareReplay({refCount: true}),
+            share(),
         )
 
         return {

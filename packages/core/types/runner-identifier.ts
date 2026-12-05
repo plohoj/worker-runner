@@ -1,5 +1,3 @@
-// eslint-disable-next-line eslint-comments/disable-enable-pair
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { RunnerConstructor } from "./constructor";
 
 /**
@@ -45,6 +43,7 @@ type isLiteralString<T extends string> = string extends T ? false : true;
 export type RunnerByToken<L extends RunnerIdentifierConfigList, T extends RunnerToken>
     = isLiteralString<T> extends true
         ? L extends ArrayLike<infer IOR>
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             ? IOR extends IRunnerTokenIdentifier<infer IR, infer IT>
                 ? T extends IT
                     ? isLiteralString<IT> extends true
@@ -66,7 +65,8 @@ export type RunnerByTokenIdentifier<L extends RunnerIdentifierConfigList, I exte
 
 type RunnersWithoutLiteralToken<L extends RunnerIdentifierConfigList>
     = L extends ArrayLike<infer IOR>
-        ? IOR extends IRunnerTokenIdentifier<infer _IR extends RunnerConstructor, infer IT>
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        ? IOR extends IRunnerTokenIdentifier<infer IR extends RunnerConstructor, infer IT>
             ? isLiteralString<IT> extends true
                 ? never
                 : 'runner' extends keyof IOR

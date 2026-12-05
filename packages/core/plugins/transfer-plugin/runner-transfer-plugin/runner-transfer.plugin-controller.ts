@@ -52,6 +52,7 @@ export class RunnerTransferPluginController implements ITransferPluginController
         const preparedStrategyData$ = this.connectionStrategy
                 .prepareRunnerForSend(config.actionController.connectionChannel, runnerEnvironmentClient);
         if (preparedStrategyData$ instanceof Promise) {
+            // eslint-disable-next-line unicorn/prefer-await
             return preparedStrategyData$.then(preparedStrategyData => 
                 this.strategyDataToTransferData(
                     runnerEnvironmentClient.runnerDescription.token,
@@ -139,12 +140,11 @@ export class RunnerTransferPluginController implements ITransferPluginController
         token: RunnerToken,
         preparedStrategyData: IPreparedForSendRunnerDataClient,
     ): ITransferPluginPreparedData {
-        const transferData: IRunnerTransferPluginData = {
-            token,
-        };
-        Object.assign(transferData, preparedStrategyData.data);
         const preparedForTransferData: ITransferPluginPreparedData = {
-            data: transferData satisfies IRunnerTransferPluginData as unknown as TransferPluginSendData,
+            data: {
+                token,
+                ...preparedStrategyData.data,
+            } satisfies IRunnerTransferPluginData as unknown as TransferPluginSendData,
             type: RUNNER_TRANSFER_TYPE,
             transfer: preparedStrategyData.transfer,
             cancel: () => preparedStrategyData.cancel(),

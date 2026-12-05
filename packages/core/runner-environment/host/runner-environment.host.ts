@@ -292,11 +292,12 @@ export class RunnerEnvironmentHost {
         if (!hasDestroyProcess) {
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             this.destroyProcess!.promise$ = this.runDestroyProcess()
+                // eslint-disable-next-line unicorn/prefer-await
                 .finally(() => this.destroyProcess = undefined);
         }
         if (actionController) {
             // If an ActionController is specified, then the error will be sent to the RunnerEnvironmentClient
-            // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-non-null-assertion
+            // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-non-null-assertion, unicorn/prefer-await
             return this.destroyProcess!.promise$!.catch(() => {});
         }
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -307,14 +308,14 @@ export class RunnerEnvironmentHost {
         if (this.connectDataMap.size <= 1) {
             await this.handleDestroy(actionController, actionId);
             return;
-        } else {
-            actionController.sendActionResponse<IRunnerEnvironmentHostDisconnectedAction>({
-                type: RunnerEnvironmentHostAction.DISCONNECTED,
-                id: actionId,
-            });
-            this.connectDataMap.delete(actionController);
-            actionController.destroy({ disconnectReason: DisconnectReason.RunnerDisconnected });
         }
+
+        actionController.sendActionResponse<IRunnerEnvironmentHostDisconnectedAction>({
+            type: RunnerEnvironmentHostAction.DISCONNECTED,
+            id: actionId,
+        });
+        this.connectDataMap.delete(actionController);
+        actionController.destroy({ disconnectReason: DisconnectReason.RunnerDisconnected });
     }
 
     protected async handleAction(

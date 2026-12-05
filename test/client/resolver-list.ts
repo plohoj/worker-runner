@@ -7,14 +7,10 @@ import { ApartResolverFactory, IApartResolverFactoryConfig, IApartRunnerResolver
 import { ResolverFactory } from './types/resolver-factory';
 import { RunnerApartResolverName, RunnerResolverConnectionSideName, RunnerResolverName, RunnerResolverPackageName } from './types/runner-resolver-name';
 import { createApartClientHostResolvers } from './utils/apart-client-host-resolvers';
-import { isIE } from './utils/is-internet-explorer';
-
-// TODO hack for karma-webpack
-new Worker(new URL('../host/iframe-host', import.meta.url), {name: 'iframe-host'}).terminate();
 
 function iframeFactory(source: URL): Window {
     const iframe = document.createElement('iframe');
-    iframe.src = source.toString();
+    iframe.src = source.href;
     // For IE11
     // eslint-disable-next-line unicorn/prefer-dom-node-append
     document.body.appendChild(iframe);
@@ -25,18 +21,16 @@ function iframeFactory(source: URL): Window {
     return iframeWindow;
 }
 
-function sharedWorkerFactory(): SharedWorker {
-    return isIE
-        ? {port: new MessageChannel().port1} as never
-        : new SharedWorker(
-            new URL('../host/shared-worker-host', import.meta.url),
-            {name: 'SharedWorkerRunnerHost'}
-        );
-}
-
 const iframe = iframeFactory(new URL('../host/iframe-host.html', import.meta.url));
-const worker = new Worker(new URL('../host/worker-host', import.meta.url), {name: 'WorkerRunnerHost'});
-const sharedWorker = sharedWorkerFactory();
+const worker = new Worker(
+    new URL('../host/worker-host.ts', import.meta.url),
+    {name: 'WorkerRunnerHost', type: 'module'}
+);
+const sharedWorker = new SharedWorker(
+    new URL('../host/shared-worker-host.ts', import.meta.url),
+    {name: 'SharedWorkerRunnerHost', type: 'module'}
+);
+// eslint-disable-next-line unicorn/no-top-level-side-effects
 sharedWorker.port.start();
 
 const resolvers = {
@@ -209,7 +203,7 @@ const resolvers = {
     RunnerResolverClient | RxRunnerResolverClient
 >;
 
-export let allRunnerResolversFactories = {
+export const allRunnerResolversFactories = {
     'Promise#Worker#MessageChannel': () => resolvers['Promise#Worker#MessageChannel'],
     'Promise#Worker#Repeat': () => resolvers['Promise#Worker#Repeat'],
     'Promise#SharedWorker#MessageChannel': () => resolvers['Promise#SharedWorker#MessageChannel'],
@@ -239,17 +233,6 @@ export let allRunnerResolversFactories = {
         connectionStrategy: new RepeatConnectionStrategyHost(),
     }),
 } satisfies Record<RunnerResolverName, ResolverFactory>;
-
-if (isIE) { // Internet Explorer does not support sharedWorker
-    const modifiedAllRunnerResolversFactories: Record<RunnerResolverName, ResolverFactory>
-        = {} as Record<RunnerResolverName, ResolverFactory>
-    for (const key of Object.keys(allRunnerResolversFactories) as RunnerResolverName[]) {
-        if (!key.includes('SharedWorker' satisfies RunnerResolverConnectionSideName)) {
-            modifiedAllRunnerResolversFactories[key] = allRunnerResolversFactories[key];
-        }
-    }
-    allRunnerResolversFactories = modifiedAllRunnerResolversFactories as never;
-}
 
 export const apartResolversFactories = {
     'Promise#Apart': <

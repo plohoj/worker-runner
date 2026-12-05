@@ -80,10 +80,12 @@ export class RepeatConnectionStrategyClient extends BaseConnectionStrategyClient
         primaryField: RepeatConnectionClientRunnerSendDataFields,
         secondaryField: RepeatConnectionClientRunnerSendDataFields,
     ): ConnectionChannelProxyData | undefined {
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         if (primaryField in sendData) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
             return [primaryField, (sendData as any)[primaryField]];
         }
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         if (secondaryField in sendData) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
             return [primaryField, (sendData as any)[secondaryField]];

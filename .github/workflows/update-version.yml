@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout to commit
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Set up node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
       - name: Install npm dependencies
         run: npm ci
       - name: Configure commit author from previous commit

@@ -19,11 +19,13 @@ type RxResolvedRunnerArgument<T>
     = T extends IRxRunnerSerializedParameter
         ? T extends Observable<infer O>
             ? Observable<RxResolvedRunnerArgument<O>>
-            : T extends TransferableJsonLike
-                ? T extends JsonLike
-                    ? T
-                    : TransferRunnerData<T>
-                :T
+            : T extends RxResolvedRunner<unknown>
+                ? T
+                : T extends TransferableJsonLike
+                    ? T extends JsonLike
+                        ? T
+                        : TransferRunnerData<T>
+                    : T
         : never;
 
 export type RxResolvedRunnerArguments<T extends unknown[]> = { [P in keyof T]: RxResolvedRunnerArgument<T[P]> };

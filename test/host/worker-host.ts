@@ -7,7 +7,7 @@ import { runners } from '../common/runner-list';
 new RunnerResolverHost({
     runners,
     connection: new WorkerConnectionHost({
-        target: self,
+        target: globalThis,
         connectionStrategies: [
             new MessageChannelConnectionStrategyHost(),
             new RepeatConnectionStrategyHost(),
@@ -30,7 +30,7 @@ new RxRunnerResolverHost({
         })
     ],
     connection: new WorkerConnectionHost({
-        target: self,
+        target: globalThis,
         connectionStrategies: [
             new MessageChannelConnectionStrategyHost(),
             new RepeatConnectionStrategyHost(),

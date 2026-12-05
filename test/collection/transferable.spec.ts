@@ -1,4 +1,5 @@
 import { TransferRunnerData } from '@worker-runner/core';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { each } from '../client/utils/each';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
 import { WithTransferableRunnerStub } from '../common/stubs/with-transferable-data.stub';
@@ -16,7 +17,7 @@ each({...pickResolverFactories('Worker'), ...pickResolverFactories('Iframe')}, (
             await resolver.destroy();
         });
 
-        it('by constructor', async () => {
+        test('by constructor', async () => {
             const int8Array = new Int8Array(1);
             const initialNumber = 13;
             int8Array[0] = initialNumber;
@@ -33,7 +34,7 @@ each({...pickResolverFactories('Worker'), ...pickResolverFactories('Iframe')}, (
             expect(int8ArrayResponse.length).toBe(1);
         });
 
-        it('by arguments', async () => {
+        test('by arguments', async () => {
             const int8Array = new Int8Array(1);
             const initialNumber = 11;
             int8Array[0] = initialNumber;

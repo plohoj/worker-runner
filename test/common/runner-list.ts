@@ -10,10 +10,12 @@ import { WithTransferableRunnerStub } from './stubs/with-transferable-data.stub'
 export const runners = [
     ErrorStubRunner,
     {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         token: EXECUTABLE_STUB_RUNNER_TOKEN as typeof EXECUTABLE_STUB_RUNNER_TOKEN,
         runner: ExecutableStubRunner,
     },
     {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         token: EXTENDED_STUB_RUNNER_TOKEN as typeof EXTENDED_STUB_RUNNER_TOKEN,
         runner: ExtendedStubRunner
     },

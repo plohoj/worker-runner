@@ -26,10 +26,13 @@ export abstract class WorkerRunnerError extends Error {
         super(config.message);
         if ((config as IRunnerErrorConfigStack).stack) {
             this.stack = (config as IRunnerErrorConfigStack).stack;
+        // eslint-disable-next-line unicorn/no-nonstandard-builtin-properties
         } else if (Error.captureStackTrace) {
             if ((config as IRunnerErrorConfigCaptureOpt).captureOpt) {
+                // eslint-disable-next-line unicorn/no-nonstandard-builtin-properties
                 Error.captureStackTrace(this, (config as IRunnerErrorConfigCaptureOpt).captureOpt);
             }
+            // eslint-disable-next-line unicorn/no-nonstandard-builtin-properties
             Error.captureStackTrace(WorkerRunnerError);
         }
         this.name = config.name || WorkerRunnerError.name;

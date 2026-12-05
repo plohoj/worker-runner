@@ -37,7 +37,6 @@ export class ProxyConnectionChannel extends BaseConnectionChannel {
 
     public getRootOriginalChannel(): IBaseConnectionChannel {
         let parent = this.originalChannel;
-        // eslint-disable-next-line no-constant-condition
         while (true) {
             if (parent instanceof ProxyConnectionChannel) {
                 parent = parent.originalChannel;

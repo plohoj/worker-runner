@@ -10,12 +10,12 @@ jobs:
 
     steps:
     - name: Checkout to commit
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
     - name: Set up node
-      uses: actions/setup-node@v3
-    - name: Install npm dependencies
-      run: npm ci
+      uses: actions/setup-node@v7
+    - name: Install dependencies
+      run: npm ci; npx playwright install
     - name: Run test in Firefox
-      run: npm test -- --single-run --browsers FirefoxHeadless
+      run: npm run test:firefox
       env:
         CI: true

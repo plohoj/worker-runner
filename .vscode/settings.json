@@ -8,11 +8,15 @@
         "statusBar.background": "#00ffcc",
         "statusBarItem.hoverBackground": "#00cca3",
         "statusBar.foreground": "#15202b",
-        "statusBarItem.remoteBackground": "#00ffcc",
+        "statusBarItem.remoteBackground": "#df60ff",
         "statusBarItem.remoteForeground": "#15202b",
-        "sash.hoverBorder": "#33ffd6"
+        "sash.hoverBorder": "#33ffd6",
+        "statusBar.debuggingBackground": "#00ffcc",
+        "statusBar.debuggingForeground": "#15202b",
+        "statusBar.inactiveBackground": "#00ffcc"
     },
-    "typescript.tsdk": "node_modules\\typescript\\lib",
+    "js/ts.tsdk.path": "node_modules\\typescript\\lib",
+    "js/ts.preferences.importModuleSpecifier": "project-relative",
     "cSpell.words": [
         "corejs",
         "deserialize",
@@ -23,9 +27,11 @@
         "proxied"
     ],
     "cSpell.flagWords": [
-        "chanel"
+        "chanel: channel"
     ],
     "git.branchProtection": ["master"],
-    "typescript.preferences.importModuleSpecifier": "project-relative",
-    "eslint.workingDirectories": ["./"]
+    "vitest.debugExclude": [
+        "<node_internals>/**",
+        "**/node_modules/**"
+    ],
 }

@@ -4,10 +4,8 @@ import { MessageEventConnectionChannel } from './message-event.connection-channe
 
 export type IMessagePortConnectionChannelConfig = IBaseMessageEventListenerConnectionChannelConfig<IMessagePortTarget>;
 
-export class MessagePortConnectionChannel extends MessageEventConnectionChannel {
+export class MessagePortConnectionChannel extends MessageEventConnectionChannel<IMessagePortTarget> {
 
-    public override readonly target!: IMessagePortTarget;
-    
     constructor(config: IMessagePortConnectionChannelConfig) {
         super(config);
     }

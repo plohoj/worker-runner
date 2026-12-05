@@ -57,6 +57,7 @@ export class ConnectionChannelInterceptorsComposer implements IConnectionChannel
         );
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     public destroy(): void | Promise<void> {
         if (this.destroyPromise$) {
             return this.destroyPromise$;
@@ -66,6 +67,7 @@ export class ConnectionChannelInterceptorsComposer implements IConnectionChannel
         });
         this.checkInterceptorsDestroy(this.interceptors);
         if (this.destroyPromises) {
+            // eslint-disable-next-line unicorn/prefer-await
             this.destroyPromise$ = this.destroyPromise$.finally(() => this.destroyProcess());
             return this.destroyPromise$;
         }
@@ -83,6 +85,7 @@ export class ConnectionChannelInterceptorsComposer implements IConnectionChannel
 
     private checkInterceptorsDestroy(interceptors: Iterable<IConnectionChannelInterceptor>): void {
         for (const interceptor of interceptors) {
+            // eslint-disable-next-line unicorn/consistent-boolean-name
             const canBeDestroyedResult = interceptor.canBeDestroyed?.();
             if (canBeDestroyedResult instanceof Promise) {
                 this.destroyPromises++;

@@ -1,23 +1,36 @@
 {
     "compilerOptions": {
-        "baseUrl": "./",
         "module": "ESNext",
         "target": "ES2015",
+        "rootDir": "./",
         "outDir": "./dist",
         "strict": true,
-        "moduleResolution": "Node",
+        "moduleResolution": "bundler",
         "sourceMap": true,
         "importHelpers": true,
         "noImplicitOverride": true,
+        "allowJs": true,
+        "allowSyntheticDefaultImports": true,
         "paths": {
             "@worker-runner/*": ["./packages/*"]
-        }
+        },
+        "isolatedModules": true,
+        "lib": [
+            "ES2017",
+            "ES2018.Promise",
+            "DOM",
+        ],
     },
     "exclude": [
         "node_modules",
         "dist/",
         "coverage/",
-        ".history/"
     ],
-    "include": ["./*", "./.*.*", "./test/**/*", "packages/**/*", "tools/**/*"]
+    "include": [
+        "./*",
+        "./.*.*",
+        "./test/**/*",
+        "packages/**/*",
+        "tools/**/*"
+    ]
 }

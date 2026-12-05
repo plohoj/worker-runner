@@ -13,6 +13,7 @@ export function normalizeError<
         return error;
     }
     const errorConfig = { ...config };
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
     const errorMessage = error && String(error);
     if (errorMessage) {
         errorConfig.message = errorMessage as string;

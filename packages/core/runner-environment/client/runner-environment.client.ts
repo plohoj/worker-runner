@@ -143,27 +143,27 @@ export class RunnerEnvironmentClient {
                 runnerControllerConstructor: config.runnerDefinitionCollection
                     .getRunnerControllerConstructor(config.token)
             });
-        } else {
-            const environmentClient: RunnerEnvironmentClient = new this(config);
-            environmentClient.actionController.run();
-            const ownMetadataAction = await environmentClient.resolveActionAndHandleError<
-                IRunnerEnvironmentClientRequestRunnerOwnDataAction,
-                IRunnerEnvironmentHostOwnMetadataAction
-            >({
-                type: RunnerEnvironmentClientAction.OWN_METADATA,
-            });
-            // It is a rare case that a Runner may receive a destroy command during initialization.
-            // In this case the connection will be closed
-            const { disconnectReason } = environmentClient.actionController.connectionChannel;
-            if (disconnectReason) {
-                throw new ConnectionClosedError(environmentClient.getConnectionClosedConfig({ disconnectReason }));
-            }
-            const runnerControllerConstructor = environmentClient.runnerDefinitionCollection
-                .defineRunnerController(config.token, ownMetadataAction.methodsNames);
-            environmentClient.resolvedRunner = new runnerControllerConstructor(environmentClient);
-            environmentClient.afterInit();
-            return environmentClient;
         }
+
+        const environmentClient: RunnerEnvironmentClient = new this(config);
+        environmentClient.actionController.run();
+        const ownMetadataAction = await environmentClient.resolveActionAndHandleError<
+            IRunnerEnvironmentClientRequestRunnerOwnDataAction,
+            IRunnerEnvironmentHostOwnMetadataAction
+        >({
+            type: RunnerEnvironmentClientAction.OWN_METADATA,
+        });
+        // It is a rare case that a Runner may receive a destroy command during initialization.
+        // In this case the connection will be closed
+        const { disconnectReason } = environmentClient.actionController.connectionChannel;
+        if (disconnectReason) {
+            throw new ConnectionClosedError(environmentClient.getConnectionClosedConfig({ disconnectReason }));
+        }
+        const runnerControllerConstructor = environmentClient.runnerDefinitionCollection
+            .defineRunnerController(config.token, ownMetadataAction.methodsNames);
+        environmentClient.resolvedRunner = new runnerControllerConstructor(environmentClient);
+        environmentClient.afterInit();
+        return environmentClient;
     }
 
     public static buildFactory(builderConfig: IRunnerEnvironmentClientFactoryBuilderConfig): RunnerEnvironmentClientFactory {
@@ -180,7 +180,7 @@ export class RunnerEnvironmentClient {
      * running the ConnectionChannel will be called in this method
      */
     public static disconnectConnection(connectionChannel: IBaseConnectionChannel): Promise<DisconnectReason> {
-        const promise$ = RunnerEnvironmentClient.waitDisconnectedOrDestroyedAction(connectionChannel);
+        const promise$ = this.waitDisconnectedOrDestroyedAction(connectionChannel);
         const disconnectAction: IRunnerEnvironmentClientDisconnectAction & IActionWithId = {
             id: DISCONNECT_ACTION_ID,
             type: RunnerEnvironmentClientAction.DISCONNECT,
@@ -367,6 +367,7 @@ export class RunnerEnvironmentClient {
     >(action: I, transfer?: Transferable[]): Promise<O & IActionWithId> {
         const responseAction = await this.actionController.resolveAction<I, O>(action, transfer);
         if (responseAction.type === RunnerEnvironmentHostAction.ERROR) {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
             throw this.errorSerialization.deserializeError(responseAction.error);
         }
         return responseAction;
@@ -413,6 +414,7 @@ export class RunnerEnvironmentClient {
             }
             await this.handleDestroy({ disconnectReason });
             if (responseAction.type === RunnerEnvironmentHostAction.ERROR) {
+                // eslint-disable-next-line @typescript-eslint/only-throw-error
                 throw this.errorSerialization.deserializeError(responseAction.error);
             }
         })();

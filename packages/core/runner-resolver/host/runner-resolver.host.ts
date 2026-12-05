@@ -25,6 +25,51 @@ export type IRunnerResolverHostConfigBase<L extends RunnerIdentifierConfigList> 
     runnerDefinitionCollection: RunnerDefinitionCollection<L>
 });
 
+/**
+ * The main class for working with Runners in the host area.
+ * Runner instances will be built and executing in this area.
+ * After creating a Runner in the host area, the client area will get an instance of the class
+ * with methods to control an instance of the original Runner.
+ * 
+ * @example
+ * ```typescript
+ *   // #region Common code
+ *   class ExampleRunner { // will use in the client area for typing only
+ *       calc(a: number, b: number): number {
+ *           return a + b;
+ *       }
+ *   }
+ *   const EXAMPLE_RUNNER_TOKEN = 'example-token';
+ *   // #endregion
+ *
+ *   // #region Client area
+ *   const exampleRunnerIdentifier = new RunnerTokenIdentifier<typeof ExampleRunner>({token: EXAMPLE_RUNNER_TOKEN});
+ *
+ *   const worker = new Worker(new URL('/worker-host', import.meta.url), {name: 'WorkerRunnerHost'});
+ *   const runnerResolver = new RunnerResolverClient({
+ *       connection: new WorkerConnectionClient({
+ *           target: worker,
+ *           connectionStrategies: [new MessageChannelConnectionStrategyClient()],
+ *       }),
+ *   })
+ *   await runnerResolver.run();
+ *
+ *   const exampleRunner = await runnerResolver.resolve(exampleRunnerIdentifier);
+ *   console.log(await exampleRunner.calc(1, 2)) // Log: 3 
+ *   await runnerResolver.destroy();
+ *   // #endregion
+ *
+ *   // #region WebWorker area
+ *   new RunnerResolverHost({
+ *       runners: [{token: EXAMPLE_RUNNER_TOKEN, runner: ExampleRunner}],
+ *       connection: new WorkerConnectionHost({
+ *           target: self,
+ *           connectionStrategies: [new MessageChannelConnectionStrategyHost()],
+ *       }),
+ *   }).run()
+ *   // #endregion
+ * ```
+ */
 export abstract class RunnerResolverHostBase<L extends RunnerIdentifierConfigList> {
     
     protected readonly runnerDefinitionCollection: RunnerDefinitionCollection<L>;
@@ -84,7 +129,7 @@ export abstract class RunnerResolverHostBase<L extends RunnerIdentifierConfigLis
         runnerInstance: InstanceType<AllRunnersFromList<L> | RunnerConstructor>,
         connectionChannel: IBaseConnectionChannel,
     ): void {
-        const connectedResolver = this.connectedResolvers.values().next().value as ConnectedRunnerResolverHost | undefined;
+        const connectedResolver = this.connectedResolvers.values().next().value;
         if (!connectedResolver) {
             throw new ConnectionClosedError({ disconnectReason: DisconnectReason.ConnectionNotYetEstablished });
         }

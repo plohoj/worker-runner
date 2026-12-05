@@ -1,5 +1,4 @@
 import { RunnerDataTransferError } from '../../../errors/runner-errors';
-import { TransferRunnerObject } from '../../../transfer-data/transfer-runner-object';
 import { ErrorCollector } from '../../../utils/error-collector';
 import { parallelPromises } from '../../../utils/parallel-promises';
 import { PLUGIN_CANNOT_PROCESS_DATA } from "../../plugin-cannot-process-data";
@@ -28,7 +27,7 @@ export abstract class BaseCollectionTransferPluginController<
     public transferData(
         config: ITransferPluginControllerTransferDataConfig
     ): Promise<ITransferPluginPreparedData> | typeof PLUGIN_CANNOT_PROCESS_DATA {
-        if (!this.isCollectionData(config.data as TransferRunnerObject)) {
+        if (!this.isCollectionData(config.data)) {
             return PLUGIN_CANNOT_PROCESS_DATA;
         }
         return this.transferDataAsync(config);
@@ -37,10 +36,10 @@ export abstract class BaseCollectionTransferPluginController<
     public cancelTransferData(
         config: ITransferPluginControllerTransferDataConfig,
     ): Promise<void> | typeof PLUGIN_CANNOT_PROCESS_DATA {
-        if (!this.isCollectionData(config.data as TransferRunnerObject)) {
+        if (!this.isCollectionData(config.data)) {
             return PLUGIN_CANNOT_PROCESS_DATA;
         }
-        const iterator = this.getTransferDataIterator(config.data as Input);
+        const iterator = this.getTransferDataIterator(config.data);
         return parallelPromises({
             values: iterator,
             stopAtFirstError: false,

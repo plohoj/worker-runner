@@ -1,8 +1,9 @@
 import { ResolvedRunner } from '@worker-runner/core';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../client/utils/each';
 import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
 import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { ExecutableStubRunner, EXECUTABLE_STUB_RUNNER_TOKEN } from '../common/stubs/executable-stub.runner';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
 import { WithLocalResolverStub } from '../common/stubs/with-local-resolver-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
@@ -17,7 +18,7 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('should return Resolved Runner as result from other Resolver', async () => {
+        test('should return Resolved Runner as result from other Resolver', async () => {
             const storageData = {
                 id: 4326,
                 type: 'STORAGE_DATA',
@@ -28,7 +29,7 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
 
             const executableStubRunner = await withLocalResolverStub.resolveExecutableRunnerWithoutMarkForTransfer();
 
-            await expectAsync(executableStubRunner.getStage()).toBeResolvedTo(storageData);
+            await expect(executableStubRunner.getStage()).resolves.toEqual(storageData);
         });
     }),
 );
@@ -45,8 +46,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             await resolver.destroy();
         });
 
-        it('with mark for transfer and disconnect', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('with mark for transfer and disconnect', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
             const withLocalResolverStub = await resolver
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 .resolve(WithLocalResolverStub) as ResolvedRunner<WithLocalResolverStub<any>>;
@@ -57,8 +58,8 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
             expect(destroySpy).toHaveBeenCalled();
         });
 
-        it('without mark for transfer and disconnect', async () => {
-            const destroySpy = spyOn(ExecutableStubRunner.prototype, 'destroy');
+        test('without mark for transfer and disconnect', async () => {
+            const destroySpy = vi.spyOn(ExecutableStubRunner.prototype, 'destroy');
             const withLocalResolverStub = await resolver
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 .resolve(WithLocalResolverStub) as ResolvedRunner<WithLocalResolverStub<any>>;
@@ -75,7 +76,7 @@ each(pickResolverFactories('Local'), (mode, resolverFactory) =>
 
 each(pickApartResolverFactories(), (mode, resolverFactory) => 
     describe(`${mode} return resolved runner:`, () => {
-        it('without Client configuration', async () => {
+        test('without Client configuration', async () => {
             const apartResolversManager = resolverFactory({
                 hostConfig: {
                     runners: [
@@ -91,13 +92,14 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             const withLocalResolverStub = await apartResolversManager.client.resolve(WithLocalResolverStub);
             await withLocalResolverStub.run({});
 
-            await expectAsync(withLocalResolverStub.resolveExecutableRunnerWithMarkForTransfer()).toBeResolved();
+            await expect(withLocalResolverStub.resolveExecutableRunnerWithMarkForTransfer())
+                .resolves.toBeDefined();
 
             // destroy
             await apartResolversManager.destroy();
         });
 
-        it('without Client and Host configuration', async () => {
+        test('without Client and Host configuration', async () => {
             const apartResolversManager = resolverFactory({
                 hostConfig: {
                     runners: [WithLocalResolverStub],
@@ -107,7 +109,8 @@ each(pickApartResolverFactories(), (mode, resolverFactory) =>
             const withLocalResolverStub = await apartResolversManager.client.resolve(WithLocalResolverStub);
             await withLocalResolverStub.run({});
 
-            await expectAsync(withLocalResolverStub.resolveExecutableRunnerWithMarkForTransfer()).toBeResolved();
+            await expect(withLocalResolverStub.resolveExecutableRunnerWithMarkForTransfer())
+                .resolves.toBeDefined();
 
             // destroy
             await apartResolversManager.destroy();

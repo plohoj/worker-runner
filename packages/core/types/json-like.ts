@@ -4,8 +4,8 @@ export type JsonLike =
     | boolean
     | null
     | undefined
-    | { [property: string]: JsonLike }
-    | JsonLike[];
+    | JsonLike[]
+    | { [property: string]: JsonLike };
 
 export type TransferableJsonLike =
     | string
@@ -13,6 +13,6 @@ export type TransferableJsonLike =
     | boolean
     | null
     | undefined
-    | { [property: string]: TransferableJsonLike }
     | Transferable
-    | TransferableJsonLike[];
+    | TransferableJsonLike[]
+    | { [property: string]: TransferableJsonLike };

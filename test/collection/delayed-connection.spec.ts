@@ -1,20 +1,21 @@
 import { RunnerResolverHost } from "@worker-runner/promise";
+import { describe, expect, test, vi } from 'vitest';
 import { each } from "../client/utils/each";
 import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
 
 each(pickApartResolverFactories(), (mode, resolverFactory) => 
     describe(mode, () => {
-        it('delayed connection:', async () => {
+        test('delayed connection:', async () => {
             const apartResolversManager = resolverFactory({
                 hostConfig: { runners: [] },
             });
             // eslint-disable-next-line @typescript-eslint/unbound-method
             const originalRunMethod = apartResolversManager.host.run;
-            spyOn(apartResolversManager.host, 'run').and.callFake(function(this: typeof RunnerResolverHost) {
+            vi.spyOn(apartResolversManager.host, 'run').mockImplementation(function(this: typeof RunnerResolverHost) {
                 setTimeout(originalRunMethod.bind(this), 4);
             });
 
-            await expectAsync(apartResolversManager.run()).toBeResolved();
+            await expect(apartResolversManager.run()).resolves.toBeUndefined();
 
             await apartResolversManager.destroy();
         });

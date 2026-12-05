@@ -87,6 +87,7 @@ export abstract class RunnerResolverClientBase<L extends RunnerIdentifierConfigL
         const establishedConnectionData$ = this.connection.connect();
         if (establishedConnectionData$ instanceof Promise) {
             return establishedConnectionData$
+                // eslint-disable-next-line unicorn/prefer-await
                 .then(establishedConnectionData => this.buildAndRunConnectedResolver(establishedConnectionData));
         }
         this.buildAndRunConnectedResolver(establishedConnectionData$);

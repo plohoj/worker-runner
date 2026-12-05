@@ -2,7 +2,24 @@ import { IInterceptPlugin } from '../intercept.plugin';
 import { HeartbeatConnectionChannelInterceptor } from './heartbeat.connection-channel-interceptor';
 
 export interface IHeartbeatInterceptPluginConfig {
+    /**
+     * Time interval in milliseconds to send a message that the connection is still active.
+     *
+     * Note: the sending interval ({@link sendInterval}) on the current side must be less
+     * than the receiving timeout ({@link receiveTimeout}) on the other side
+     * 
+     * @default 3000
+     */
     sendInterval?: number;
+    /**
+     * Limit the time in milliseconds for which it is expected to receive a message
+     * that the connection is still active.
+     *
+     * Note: the receiving timeout ({@link receiveTimeout}) on the current side must be more
+     * than the sending interval ({@link sendInterval}) on the other side
+     * 
+     * @default sendInterval * 1.5
+     */
     receiveTimeout?: number;
     onConnectionLost?: () => void;
 }

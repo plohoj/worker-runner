@@ -4,4 +4,4 @@ export { RxRunnerEmitError, RxSubscriptionNotFoundError } from './errors/runner-
 export { RxRunnerResolverClient } from './runner-resolver/runner-resolver.client';
 export { RxRunnerResolverHost } from './runner-resolver/runner-resolver.host';
 export { RxRunnerResolverLocal } from './runner-resolver/runner-resolver.local';
-export { RxResolvedRunner, RxResolvedRunnerMethod } from './runner/resolved-runner';
+export { type RxResolvedRunner, type RxResolvedRunnerMethod } from './runner/resolved-runner';

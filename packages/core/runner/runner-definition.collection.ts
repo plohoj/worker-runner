@@ -67,6 +67,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     }
 
     public hasToken(token: RunnerToken): boolean {
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         return token in this.runnerByTokenDataRecord;
     }
 
@@ -98,7 +99,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
             controllerConstructor: this.resolveRunnerControllerConstructor(runnerConstructor),
             runnerConstructor,
         };
-        this.runnerTokenMap.set(runnerConstructor as AllRunnersFromList<L>, token);
+        this.runnerTokenMap.set(runnerConstructor, token);
     }
 
     public defineRunnerController<T extends RunnerToken = RunnerToken>(
@@ -118,6 +119,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
         const runnerControllerConstructor = this.getRunnerControllerConstructor(token);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         const allMethodsNames = Object.keys(runnerControllerConstructor.prototype);
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         const methodsNames = allMethodsNames.filter(methodName => !(methodName in RunnerController.prototype));
         return methodsNames;
     }
@@ -141,11 +143,11 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
         }
     }
 
-    private recursiveAttachUndeclaredMethods(construct: Constructor, proto: Constructor): void {
-        for (const key of Object.getOwnPropertyNames(proto.prototype)) {
+    private recursiveAttachUndeclaredMethods(construct: Constructor, prototype: Constructor): void {
+        for (const key of Object.getOwnPropertyNames(prototype.prototype)) {
             this.attachUndeclaredMethod(construct, key)
             // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-            const parent = Object.getPrototypeOf(proto);
+            const parent = Object.getPrototypeOf(prototype);
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
             if (parent.prototype) {
                 // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -155,6 +157,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     }
 
     private attachUndeclaredMethod(controllerConstructor: Constructor, methodName: string): void {
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check
         if (!(methodName in controllerConstructor.prototype)) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
             controllerConstructor.prototype[methodName] = function(this: RunnerController, ...args: JsonLike[]) {

@@ -55,6 +55,7 @@ export abstract class BaseConnectionStrategyClient {
         }
         // TODO Check that the same strategy is used for environment
         return environment.cloneControl()
+            // eslint-disable-next-line unicorn/prefer-await
             .then((connectionChannel: IBaseConnectionChannel) =>
                 this.prepareRunnerForSendByConnectionChannel(currentChannel, connectionChannel),
             );

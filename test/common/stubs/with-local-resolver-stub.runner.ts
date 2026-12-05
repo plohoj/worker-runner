@@ -11,7 +11,7 @@ export class WithLocalResolverStub<T extends JsonLike> {
         this.localResolver = new RunnerResolverLocal({runners});
         this.localResolver.run();
         this.localExecutableStubRunner = await this.localResolver
-            .resolve(ExecutableStubRunner, data) as ResolvedRunner<ExecutableStubRunner<T>>;
+            .resolve(ExecutableStubRunner, data);
     }
 
     public resolveExecutableRunnerWithoutMarkForTransfer(): ResolvedRunner<ExecutableStubRunner<T>> {

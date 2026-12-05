@@ -19,7 +19,7 @@ export class ConnectionClosedError extends WorkerRunnerError {
 }
 
 export class RunnerNotFound extends WorkerRunnerError {
-    constructor(config: Readonly<IWorkerRunnerErrorConfig> = {}) {
+    constructor(config: IWorkerRunnerErrorConfig = {}) {
         super(combineErrorConfig(config, {
             name: RunnerNotFound.name,
             message: WORKER_RUNNER_ERROR_MESSAGES.CONSTRUCTOR_NOT_FOUND(),

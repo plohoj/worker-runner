@@ -10,7 +10,7 @@ export class MessageEventConnectionClient extends BaseMessageEventListenerConnec
         super(config);
     }
 
-    protected override buildConnectionChannel(): MessageEventConnectionChannel {
+    protected override buildConnectionChannel(): MessageEventConnectionChannel<IMessageEventTarget> {
         return new MessageEventConnectionChannel({ target: this.target });
     }
 }

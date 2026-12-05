@@ -62,6 +62,7 @@ export class ActionController {
         const response$ = new Promise<O & IActionWithId>((resolve, reject) => {
             const modifiedReject = (error: unknown) => {
                 this.removeActionHandlerById(actionId, handler);
+                // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
                 reject(error);
             }
             const handler = (actionResponse: O & IActionWithId) => {

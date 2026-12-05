@@ -233,6 +233,7 @@ export class ConnectedRunnerResolverClient {
     >(action: I, transfer?: Transferable[]): Promise<O & IActionWithId> {
         const responseAction = await this.actionController.resolveAction<I, O>(action, transfer);
         if (responseAction.type === RunnerResolverHostAction.ERROR) {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
             throw this.pluginsResolver.errorSerialization.deserializeError(responseAction.error);
         }
         return responseAction;
