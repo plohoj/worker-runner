@@ -1,0 +1,74 @@
+# AGENTS.md
+
+Worker Runner is an npm-workspaces monorepo publishing libraries that expose class instances running in Web Workers, SharedWorkers, or iframes as promise/RxJS proxies.
+
+## Layout
+
+- `packages/core` — protocol/transport layer: connections, connection strategies, resolver base classes, plugins, errors, `TransferRunnerData`. No concrete resolvers.
+- `packages/promise` — Promise-based `RunnerResolverClient/Host/Local`; the main public API described in the root README.
+- `packages/rx` — RxJS variants; wraps core with `RxWorkerRunnerPlugin`.
+- `test/` — real-browser tests. `test/client/resolver-list.ts` defines the package/transport/strategy matrix; `test/host/*` are the worker/iframe/shared-worker hosts; `test/common/runner-list.ts` is the runner list those hosts serve.
+
+## Architecture
+
+- Handshake: client `PING` → host `PONG` → client `CONNECT` with its strategy types. Both sides need a shared strategy, and the client's order wins. A strategy is always a client/host pair.
+- Calls are `IAction` objects on a `ConnectionChannel`; intercept plugins run in registration order, and `ActionController` matches responses by action id.
+- `resolve()` builds a runner instance on the host and returns a `RunnerController` whose methods come from the runner class prototype **at resolve time**: use prototype methods (not arrow fields) and keep the method surface identical on both sides.
+- Arguments/results go through the transfer/error plugin chain; `TransferRunnerData` carries transferables, and resolved runners become proxies automatically.
+- `RunnerResolverLocal` wires a client and host in one realm through `LocalPortalConnectionChannel` (same protocol, no structured clone). Call `run()` before `resolve()`; `wrapRunner()` is the local analogue of `resolve()`.
+- `RunnerController` supplies `disconnect()`, `destroy()`, `markForTransfer()`; these names shadow runner methods. The host calls an optional `destroy()` on the runner at teardown.
+
+## Extending
+
+- Public API is exactly `packages/*/index.ts`. The promise barrel exports only resolvers; rx adds Rx errors/types; connection classes, plugins and transfer types come from `@worker-runner/core`. Use `export { type X }` for types.
+- Dependency direction: `core` ← `promise`, `core` ← `rx`; `core` stays protocol-only.
+- Transport: add `connections/<name>/*.connection-{client,host}.ts` (plus a channel if needed), export from core, then update `test/client/types/runner-resolver-name.ts`, `test/client/resolver-list.ts`, and `test/host/`. Client and host must agree on strategies and `DirectionInterceptPlugin` identifiers (`test/common/connection-identifier.ts`).
+- Strategy: client/host pair under `connection-strategies/<name>/`, add it to `ConnectionStrategyEnum`, the host scripts, and the matrix arrays. `RunnerResolverLocal` takes `connectionStrategy` (host class, singular); connected resolvers take `connectionStrategies` (client classes, array).
+- Plugin: implement `IInterceptPlugin`, `ITransferPlugin`, `IErrorSerializationPlugin`, or `IPluginsPack`. Resolver-level `plugins` cover the full chain and are unshifted ahead of connection-level (intercept-only) plugins; both sides need their own config. Rx resolvers append `RxWorkerRunnerPlugin` automatically.
+- Default tokens are `<ClassName>Token` from `constructor.name`: pass explicit `{ token, runner }` for minified or separately built client/host. Test runners go in `test/common/runner-list.ts`.
+
+## Commands
+
+```sh
+npm ci
+npx playwright install        # required once; tests are real-browser Vitest
+npm run lint
+npm run typecheck
+npm test                      # chromium + firefox
+npm run test:chrome           # one browser; test:firefox is equivalent
+npm start                     # browser watch mode, chromium
+npm run build                 # rollup all workspaces -> packages/*/dist/{esm,umd}
+```
+
+Single spec:
+
+```sh
+npx vitest run test/collection/execute.spec.ts --browser=chromium
+```
+
+Workspaces build independently with `rollup --config`; `@worker-runner/*` stays external. Vitest 5 needs Node 22.12+ (or 24/26).
+
+## Testing notes
+
+- Tests run through `@vitest/browser-playwright`; there is no Node/jsdom path. Missing-browser errors mean `npx playwright install` has not been run.
+- Tests import `@worker-runner/*` through the root `tsconfig.json` aliases, so they exercise source; no build is needed.
+- Cover cross-transport/package behavior through `test/client/resolver-list.ts` with `pickResolverFactories` / `pickApartResolverFactories` + `each`, not ad-hoc resolvers.
+- Matrix `describe` blocks reuse one resolver (`run()` in `beforeAll`, `destroy()` in `afterAll`); tests that destroy it restore it with `run()`.
+- Hosts are separate Vite-served entry points (`test/host/worker-host.ts`, `shared-worker-host.ts`, `iframe-host.html` → `iframe-host.ts`) and are never imported by specs; one instance per spec file.
+- Host scripts and the matrix must stay in sync (transports, strategies, `DirectionInterceptPlugin` identifiers); otherwise strategy negotiation fails.
+- Matrix names are `Package#Transport#Strategy`, and the factory records use `satisfies`, so new names require updating `test/client/types/runner-resolver-name.ts`.
+- Runner stubs run in both the test page and host realm: keep them realm-agnostic with prototype methods.
+
+## Code constraints
+
+- Import packages only through `@worker-runner/<name>` barrels; ESLint forbids deep imports, deep imports into `test/`, and a package importing its own `index.ts`.
+- Target is ES2015 and lint enforces IE11-safe constructs (`Symbol` is banned).
+- Runner generics work with `type` aliases/classes, not `interface`; use `type` for runner argument shapes.
+- `importHelpers` makes `tslib` a runtime dependency of every package.
+- Lint bans `rxjs/Rx` and enforces import grouping (`eslint.config.js`).
+- The root `README.md` is copied into `packages/promise|rx/README.md` by rollup (generated, gitignored); `packages/core/README.md` is hand-written. Keep the README and the JSDoc examples in the core resolver classes in sync when changing the API.
+
+## Release
+
+- Version bumps are automated via PR labels (`version:patch|minor|major`); do not bump manually.
+- `master` is protected; npm publication runs when a GitHub release is published.
