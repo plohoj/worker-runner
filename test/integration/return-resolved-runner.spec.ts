@@ -1,10 +1,10 @@
 import { ResolvedRunner } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
-import { WithLocalResolverStub } from '../common/stubs/with-local-resolver-stub.runner';
+import { each } from '../support/utils/each';
+import { pickApartResolverFactories } from '../support/utils/pick-apart-resolver-factories';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
+import { WithLocalResolverStub } from '../fixtures/stubs/with-local-resolver-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
     describe(`${mode} return Resolved Runner:`, () => {

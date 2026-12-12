@@ -1,8 +1,8 @@
 import { ConnectionClosedError, DisconnectReason, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
     describe(`${mode} destroy resolver:`, () => {

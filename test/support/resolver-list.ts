@@ -1,8 +1,8 @@
 import { DirectionInterceptPlugin, HeartbeatInterceptPlugin, IframeConnectionClient, MessageChannelConnectionStrategyClient, MessageChannelConnectionStrategyHost, RepeatConnectionStrategyClient, RepeatConnectionStrategyHost, RunnerIdentifierConfigList, SharedWorkerConnectionClient, WorkerConnectionClient } from "@worker-runner/core";
 import { RunnerResolverClient, RunnerResolverHost, RunnerResolverLocal } from "@worker-runner/promise";
 import { RxRunnerResolverClient, RxRunnerResolverHost, RxRunnerResolverLocal } from '@worker-runner/rx';
-import { PROMISE_CONNECTION_IDENTIFIER_IFRAME_CLIENT, PROMISE_CONNECTION_IDENTIFIER_IFRAME_HOST, PROMISE_CONNECTION_IDENTIFIER_WORKER, RX_CONNECTION_IDENTIFIER_IFRAME_CLIENT, RX_CONNECTION_IDENTIFIER_IFRAME_HOST, RX_CONNECTION_IDENTIFIER_WORKER } from '../common/connection-identifier';
-import { runners } from "../common/runner-list";
+import { PROMISE_CONNECTION_IDENTIFIER_IFRAME_CLIENT, PROMISE_CONNECTION_IDENTIFIER_IFRAME_HOST, PROMISE_CONNECTION_IDENTIFIER_WORKER, RX_CONNECTION_IDENTIFIER_IFRAME_CLIENT, RX_CONNECTION_IDENTIFIER_IFRAME_HOST, RX_CONNECTION_IDENTIFIER_WORKER } from '../fixtures/connection-identifier';
+import { runners } from "../fixtures/runner-list";
 import { ApartResolverFactory, IApartResolverFactoryConfig, IApartRunnerResolversManager } from './types/apart-resolver-factory';
 import { ResolverFactory } from './types/resolver-factory';
 import { RunnerApartResolverName, RunnerResolverConnectionSideName, RunnerResolverName, RunnerResolverPackageName } from './types/runner-resolver-name';
@@ -21,13 +21,13 @@ function iframeFactory(source: URL): Window {
     return iframeWindow;
 }
 
-const iframe = iframeFactory(new URL('../host/iframe-host.html', import.meta.url));
+const iframe = iframeFactory(new URL('../hosts/iframe-host.html', import.meta.url));
 const worker = new Worker(
-    new URL('../host/worker-host.ts', import.meta.url),
+    new URL('../hosts/worker-host.ts', import.meta.url),
     {name: 'WorkerRunnerHost', type: 'module'}
 );
 const sharedWorker = new SharedWorker(
-    new URL('../host/shared-worker-host.ts', import.meta.url),
+    new URL('../hosts/shared-worker-host.ts', import.meta.url),
     {name: 'SharedWorkerRunnerHost', type: 'module'}
 );
 // eslint-disable-next-line unicorn/no-top-level-side-effects

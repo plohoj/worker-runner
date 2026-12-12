@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
-import { WithOtherInstanceStubRunner } from '../common/stubs/with-other-instance-stub.runner';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
+import { WithOtherInstanceStubRunner } from '../fixtures/stubs/with-other-instance-stub.runner';
 
 each(pickResolverFactories('Local'), (mode, resolverFactory) =>
     describe(`${mode} wrap runner:`, () => {

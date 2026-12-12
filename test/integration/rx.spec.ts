@@ -2,10 +2,10 @@ import { ConnectionClosedError, DisconnectReason, ProxyReceiveConnectionChannelI
 import { RX_WORKER_RUNNER_ERROR_MESSAGES, RxRunnerEmitError } from '@worker-runner/rx';
 import { lastValueFrom, NEVER, Observable, of, tap } from 'rxjs';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
-import { RxStubRunner } from '../common/stubs/rx-stub.runner';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
+import { RxStubRunner } from '../fixtures/stubs/rx-stub.runner';
 
 each(pickResolverFactories('Rx'), (mode, resolverFactory) =>
     describe(`${mode} Rx:`, () => {

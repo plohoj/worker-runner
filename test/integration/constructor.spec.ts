@@ -1,14 +1,14 @@
 import { ConnectionClosedError, DisconnectReason, ResolvedRunner, RunnerDataTransferError, RunnerDefinitionCollection, RunnerInitError, RunnerNotFound, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
 import { RunnerResolverLocal } from '@worker-runner/promise';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { runners } from '../common/runner-list';
-import { ErrorStubRunner } from '../common/stubs/error-stub.runner';
-import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
-import { EXTENDED_STUB_RUNNER_TOKEN, ExtendedStubRunner } from '../common/stubs/extended-stub.runner';
-import { WithOtherInstanceStubRunner } from '../common/stubs/with-other-instance-stub.runner';
+import { each } from '../support/utils/each';
+import { pickApartResolverFactories } from '../support/utils/pick-apart-resolver-factories';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { runners } from '../fixtures/runner-list';
+import { ErrorStubRunner } from '../fixtures/stubs/error-stub.runner';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
+import { EXTENDED_STUB_RUNNER_TOKEN, ExtendedStubRunner } from '../fixtures/stubs/extended-stub.runner';
+import { WithOtherInstanceStubRunner } from '../fixtures/stubs/with-other-instance-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
     describe(`${mode} constructor:`, () => {

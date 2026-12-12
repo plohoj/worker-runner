@@ -1,8 +1,8 @@
 import { TransferRunnerData } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { WithTransferableRunnerStub } from '../common/stubs/with-transferable-data.stub';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { WithTransferableRunnerStub } from '../fixtures/stubs/with-transferable-data.stub';
 
 // TODO should work with ...pickResolverFactories('Local', 'MessageChannel') 
 each({...pickResolverFactories('Worker'), ...pickResolverFactories('Iframe')}, (mode, resolverFactory) =>

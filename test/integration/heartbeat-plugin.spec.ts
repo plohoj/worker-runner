@@ -1,9 +1,9 @@
 import { ConnectionClosedError, DisconnectReason, HeartbeatAction, HeartbeatInterceptPlugin, IAction, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
 import { filter, fromEvent, lastValueFrom, take } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
-import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
+import { each } from '../support/utils/each';
+import { pickApartResolverFactories } from '../support/utils/pick-apart-resolver-factories';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
 
 async function waitHeartbeatPulseAction(port: MessagePort): Promise<void> {
     await lastValueFrom(

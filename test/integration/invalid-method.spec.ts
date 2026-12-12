@@ -1,7 +1,7 @@
 import { RunnerDefinitionCollection, WORKER_RUNNER_ERROR_MESSAGES, WorkerRunnerUnexpectedError } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
 
 each(pickResolverFactories('Local'), (mode, resolverFactory) =>
     describe(`${mode} invalid method calls:`, () => {

@@ -1,7 +1,7 @@
 import { RunnerResolverHost } from "@worker-runner/promise";
 import { describe, expect, test, vi } from 'vitest';
-import { each } from "../client/utils/each";
-import { pickApartResolverFactories } from '../client/utils/pick-apart-resolver-factories';
+import { each } from "../support/utils/each";
+import { pickApartResolverFactories } from '../support/utils/pick-apart-resolver-factories';
 
 each(pickApartResolverFactories(), (mode, resolverFactory) => 
     describe(mode, () => {

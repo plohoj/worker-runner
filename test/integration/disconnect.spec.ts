@@ -1,9 +1,9 @@
 import { ConnectionClosedError, DisconnectReason, ResolvedRunner, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { each } from '../client/utils/each';
-import { pickResolverFactories } from '../client/utils/pick-resolver-factories';
-import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../common/stubs/executable-stub.runner';
-import { WithOtherInstanceStubRunner } from '../common/stubs/with-other-instance-stub.runner';
+import { each } from '../support/utils/each';
+import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
+import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
+import { WithOtherInstanceStubRunner } from '../fixtures/stubs/with-other-instance-stub.runner';
 
 each(pickResolverFactories(), (mode, resolverFactory) =>
     describe(`${mode} disconnect runner`, () => {
