@@ -35,11 +35,13 @@ export function parallelPromises<I, O>({
         let handledValuesLength = 0;
         let allValuesLength = 0;
         let isIterateEnded = false;
+        let isCompleted = false;
 
         function checkFinal(): void {
-            if (!isIterateEnded || handledValuesLength < allValuesLength) {
+            if (isCompleted || !isIterateEnded || handledValuesLength < allValuesLength) {
             	return;
             }
+            isCompleted = true;
 
             try {
                 completeFunction();
@@ -108,35 +110,36 @@ export function parallelPromises<I, O>({
         }
 
         function handleValue(value: I): void {
+            allValuesLength++;
             if (errorCollector.hasErrors && config.stopAtFirstError) {
                 // TODO NEED TEST About rest exist
                 void cancelRest(value);
-            } else {
-                let mappedResult: O | Promise<O>; 
-                try {
-                    mappedResult = config.mapper(value);
-                } catch (error) {
-                    errorCollector.addError(error);
-                    void cancelRest(value);
-                    onError();
-                    return;
-                }
-                const index = allValuesLength;
-                if (mappedResult instanceof Promise) {
-                    mappedResult
-                        // eslint-disable-next-line unicorn/prefer-await
-                        .then(response => addMapped(index, response))
-                        // eslint-disable-next-line unicorn/prefer-await
-                        .catch(error => {
-                            errorCollector.addError(error);
-                            void cancelError(value);
-                            onError();
-                        });
-                } else {
-                    addMapped(index, mappedResult);
-                }
+                return;
             }
-            allValuesLength++;
+            const index = allValuesLength - 1;
+
+            let mappedResult: O | Promise<O>; 
+            try {
+                mappedResult = config.mapper(value);
+            } catch (error) {
+                errorCollector.addError(error);
+                void cancelRest(value);
+                onError();
+                return;
+            }
+            if (mappedResult instanceof Promise) {
+                mappedResult
+                    // eslint-disable-next-line unicorn/prefer-await
+                    .then(response => addMapped(index, response))
+                    // eslint-disable-next-line unicorn/prefer-await
+                    .catch(error => {
+                        errorCollector.addError(error);
+                        void cancelError(value);
+                        onError();
+                    });
+            } else {
+                addMapped(index, mappedResult);
+            }
         }
 
         function afterIterate(): void {

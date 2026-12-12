@@ -23,24 +23,23 @@ export class ParallelQueueController<T> {
     public iterateUntilEmpty(): HalfPromisedIterator<T> {
         const events: T[] = [];
         let handleTrigger: (() => void) | undefined;
-        this.eventHandlerController.addHandler((event: T) => {
+        const eventHandler = (event: T) => {
             events.push(event);
             handleTrigger?.();
-        });
+        };
+        this.eventHandlerController.addHandler(eventHandler);
         return (): HalfPromisedIteratorResult<T> => {
             if (events.length > 0) {
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 return events.shift()!;
             }
             if (this.amount === 0) {
+                this.eventHandlerController.removeHandler(eventHandler);
                 return HALF_PROMISED_ITERATOR_DONE;
             }
             return new Promise<T>(resolve => {
-                if (events.length > 0) { // If the event happened while the promise initialization was in the queue
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    resolve(events.shift()!);
-                }
                 handleTrigger = () => {
+                    handleTrigger = undefined;
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     resolve(events.shift()!);
                 }

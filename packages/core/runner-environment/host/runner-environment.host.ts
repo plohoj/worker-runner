@@ -228,12 +228,30 @@ export class RunnerEnvironmentHost {
             data: action.args satisfies ICollectionTransferPluginSendArrayData as unknown as TransferPluginSendData,
             type: ARRAY_TRANSFER_TYPE,
         };
+        // Only methods declared by the Runner can be called.
+        // This also prevents inherited Object.prototype members from being executed.
+        const runnerMethodsNames = this.runnerDefinitionCollection
+            .getRunnerMethodsNames(this.runnerDescription.token);
+        if (!runnerMethodsNames.includes(action.method)) {
+            await this.transferPluginsResolver.cancelReceiveData(receiveDataConfig);
+            throw new WorkerRunnerUnexpectedError({
+                message: WORKER_RUNNER_ERROR_MESSAGES.INVALID_METHOD_CALL({
+                    ...this.runnerDescription,
+                    methodName: action.method,
+                }),
+            });
+        }
         if (typeof this.runnerInstance[action.method] !== 'function') {
             await this.transferPluginsResolver.cancelReceiveData(receiveDataConfig);
+            // Call the value to get the native TypeError with the original call stack.
+            // A getter or Proxy may return a function on the second access, so keep the fallback error.
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
             this.runnerInstance[action.method]();
             throw new WorkerRunnerUnexpectedError({
-                message: WORKER_RUNNER_ERROR_MESSAGES.UNEXPECTED_ERROR(this.runnerDescription)
+                message: WORKER_RUNNER_ERROR_MESSAGES.INVALID_METHOD_CALL({
+                    ...this.runnerDescription,
+                    methodName: action.method,
+                }),
             });
         }
 

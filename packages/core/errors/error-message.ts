@@ -47,6 +47,9 @@ export const WORKER_RUNNER_ERROR_MESSAGES = {
     EXECUTE_ERROR(config: IRunnerExecuteMessageConfig = {}): string {
         return `Runtime Error${formatWorkerRunnerName(config, 'for')}`;
     },
+    INVALID_METHOD_CALL(config: IRunnerExecuteMessageConfig = {}): string {
+        return `Attempt to call an invalid method${formatWorkerRunnerName(config)}`;
+    },
     RUNNER_RESOLVER_CLIENT_DESTROY_ERROR(): string {
         return `An error occurred while destroying RunnerResolverClient`;
     },

@@ -14,12 +14,8 @@ interface IRunnerCollectionData {
     controllerConstructor: IRunnerControllerConstructor;
 }
 
-interface IRunnerCollectionDataByTokenRecord {
-    [token: string]: undefined | IRunnerCollectionData;
-}
-
 export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = RunnerIdentifierConfigList> {
-    public readonly runnerByTokenDataRecord: IRunnerCollectionDataByTokenRecord = {};
+    public readonly runnerByTokenDataRecord = new Map<RunnerToken, IRunnerCollectionData | undefined>();
     public readonly runnerTokenMap = new Map<RunnerConstructor, RunnerToken>();
 
     constructor(config: IRunnerDefinitionCollectionOptions<L>) {
@@ -53,7 +49,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     }
 
     public getRunnerConstructorSoft(token: RunnerToken): RunnerConstructor | undefined {
-        return this.runnerByTokenDataRecord[token]?.runnerConstructor;
+        return this.runnerByTokenDataRecord.get(token)?.runnerConstructor;
     }
 
     public getRunnerConstructor(token: RunnerToken): RunnerConstructor {
@@ -67,12 +63,11 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     }
 
     public hasToken(token: RunnerToken): boolean {
-        // eslint-disable-next-line unicorn/no-computed-property-existence-check
-        return token in this.runnerByTokenDataRecord;
+        return this.runnerByTokenDataRecord.has(token);
     }
 
     public hasControllerConstructor(token: RunnerToken): boolean {
-        const runnerByTokenData = this.runnerByTokenDataRecord[token];
+        const runnerByTokenData = this.runnerByTokenDataRecord.get(token);
         if (!runnerByTokenData) {
             return false;
         }
@@ -82,7 +77,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     public getRunnerControllerConstructor<T extends RunnerToken = RunnerToken>(
         token: T
     ): IRunnerControllerConstructor<RunnerByToken<L, T>> {
-        const runnerData = this.runnerByTokenDataRecord[token];
+        const runnerData = this.runnerByTokenDataRecord.get(token);
         if (!runnerData) {
             throw new RunnerNotFound({
                 message: WORKER_RUNNER_ERROR_MESSAGES.CONSTRUCTOR_NOT_FOUND({
@@ -95,10 +90,10 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
     }
 
     public defineRunnerConstructor(token: RunnerToken, runnerConstructor: RunnerConstructor): void {
-        this.runnerByTokenDataRecord[token] = {
+        this.runnerByTokenDataRecord.set(token, {
             controllerConstructor: this.resolveRunnerControllerConstructor(runnerConstructor),
             runnerConstructor,
-        };
+        });
         this.runnerTokenMap.set(runnerConstructor, token);
     }
 
@@ -109,9 +104,9 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
         for (const methodsName of methodsNames) {
             this.attachUndeclaredMethod(ResolvedRunner, methodsName)
         }
-        this.runnerByTokenDataRecord[token] = {
+        this.runnerByTokenDataRecord.set(token, {
             controllerConstructor: ResolvedRunner,
-        };
+        });
         return ResolvedRunner;
     }
 
@@ -138,7 +133,7 @@ export class RunnerDefinitionCollection<L extends RunnerIdentifierConfigList = R
             if (runnerConstructor) {
                 this.defineRunnerConstructor(token, runnerConstructor);
              } else {
-                this.runnerByTokenDataRecord[token] = undefined;
+                this.runnerByTokenDataRecord.set(token, undefined);
              }
         }
     }

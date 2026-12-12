@@ -32,7 +32,7 @@ export class WindowMessageEventConnectionChannel
     }
 
     protected override readonly messageHandler: MessageEventHandler<unknown> = event => {
-        if (event.origin.search(this.targetOrigin) === 0) { // Domain name is the same from the first letter
+        if (event.origin === this.targetOrigin) {
             this.actionHandler(event.data as IAction)
         }
     };
