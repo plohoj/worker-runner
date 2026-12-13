@@ -26,6 +26,7 @@ Worker Runner is an npm-workspaces monorepo publishing libraries that expose cla
 - Strategy: client/host pair under `connection-strategies/<name>/`, add it to `ConnectionStrategyEnum`, the host scripts, and the matrix arrays. `RunnerResolverLocal` takes `connectionStrategy` (host class, singular); connected resolvers take `connectionStrategies` (client classes, array).
 - Plugin: implement `IInterceptPlugin`, `ITransferPlugin`, `IErrorSerializationPlugin`, or `IPluginsPack`. Resolver-level `plugins` cover the full chain and are unshifted ahead of connection-level (intercept-only) plugins; both sides need their own config. Rx resolvers append `RxWorkerRunnerPlugin` automatically.
 - Default tokens are `<ClassName>Token` from `constructor.name`: pass explicit `{ token, runner }` for minified or separately built client/host. Test runners go in `test/fixtures/runner-list.ts`.
+- Packages ship `dist/{esm,cjs,umd}` plus bundled declarations at `dist/index.d.ts` (import) and `dist/index.d.cts` (require). Both declaration bundles have identical content: the `.cts` extension tells TypeScript that the `require` entry is CommonJS (under `"type": "module"` a plain `.d.ts` is ESM). Keep `types` before `default` inside each `exports` condition and keep `npm run pack:check` green.
 
 ## Commands
 
@@ -37,7 +38,8 @@ npm run typecheck
 npm test                      # chromium + firefox
 npm run test:chrome           # one browser; test:firefox is equivalent
 npm start                     # browser watch mode, chromium
-npm run build                 # rollup all workspaces -> packages/*/dist/{esm,umd}
+npm run build                 # packages/*/dist: esm, cjs, umd + bundled index.d.ts/index.d.cts
+npm run pack:check            # publint + attw for every packed workspace (after build)
 ```
 
 Single spec:
@@ -46,12 +48,12 @@ Single spec:
 npx vitest run test/integration/execute.spec.ts --browser=chromium
 ```
 
-Workspaces build independently with `rollup --config`; `@worker-runner/*` stays external. Vitest 5 needs Node 22.12+ (or 24/26).
+Workspaces build with their own `build.js`: `tools/build-package.js` holds the shared pipeline (clean `dist`, copy shared files, rollup JS with the external/UMD-global list, `tsc` declarations, bundle declarations); `@worker-runner/*` stays external. The JS and declarations passes resolve other workspaces through their published declaration entry, so the build order is `core` → `promise` → `rx` (the root `npm run build` enforces it). Declarations come from `tsconfig.build.json` (`dist/types`) and are bundled into `dist/index.d.ts` + `dist/index.d.cts`; the `dist/types` tree is the source for the declaration maps. Vitest 5 needs Node 22.12+ (or 24/26).
 
 ## Testing notes
 
 - Tests run through `@vitest/browser-playwright`; there is no Node/jsdom path. Missing-browser errors mean `npx playwright install` has not been run.
-- Tests import `@worker-runner/*` through the root `tsconfig.json` aliases, so they exercise source; no build is needed.
+- Tests run against the package sources: `vitest.config.js` aliases `@worker-runner/*` to `packages/*/index.ts`, so no build is needed and `npm start` picks up source changes live. Type-aware lint resolves the same barrels through the root `tsconfig.json` paths; only `npm run build` / `npm run pack:check` validate the published `dist` entry points.
 - Cover cross-transport/package behavior through `test/support/resolver-list.ts` with `pickResolverFactories` / `pickApartResolverFactories` + `each`, not ad-hoc resolvers.
 - Matrix `describe` blocks reuse one resolver (`run()` in `beforeAll`, `destroy()` in `afterAll`); tests that destroy it restore it with `run()`.
 - Hosts are separate Vite-served entry points (`test/hosts/worker-host.ts`, `shared-worker-host.ts`, `iframe-host.html` → `iframe-host.ts`) and are never imported by specs; one instance per spec file.
@@ -66,7 +68,7 @@ Workspaces build independently with `rollup --config`; `@worker-runner/*` stays 
 - Runner generics work with `type` aliases/classes, not `interface`; use `type` for runner argument shapes.
 - `importHelpers` makes `tslib` a runtime dependency of every package.
 - Lint bans `rxjs/Rx` and enforces import grouping (`eslint.config.js`).
-- The root `README.md` is copied into `packages/promise|rx/README.md` by rollup (generated, gitignored); `packages/core/README.md` is hand-written. Keep the README and the JSDoc examples in the core resolver classes in sync when changing the API.
+- The root `README.md` is copied into `packages/promise|rx/README.md` by their `build.js` (generated, gitignored); `packages/core/README.md` is hand-written. Keep the README and the JSDoc examples in the core resolver classes in sync when changing the API.
 
 ## Release
 

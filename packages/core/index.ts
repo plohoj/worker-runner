@@ -1,5 +1,3 @@
-/// <reference lib="webworker" />
-
 export { ActionController } from './action-controller/action-controller';
 export { ProxyReceiveConnectionChannelInterceptor } from './connection-channel-interceptor/proxy-receive.connection-channel-interceptor';
 export { LocalPortalConnectionChannel } from './connection-channels/local-portal.connection-channel';

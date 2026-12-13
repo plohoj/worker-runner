@@ -12,7 +12,7 @@
         "allowJs": true,
         "allowSyntheticDefaultImports": true,
         "paths": {
-            "@worker-runner/*": ["./packages/*"]
+            "@worker-runner/*": ["./packages/*/index.ts"]
         },
         "isolatedModules": true,
         "lib": [

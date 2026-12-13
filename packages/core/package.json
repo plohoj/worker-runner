@@ -2,7 +2,9 @@
   "name": "@worker-runner/core",
   "version": "1.0.0",
   "scripts": {
-    "build": "rollup --config"
+    "clean": "node ../../tools/clean.js",
+    "build": "node build.js",
+    "pack:check": "publint . && attw --pack ."
   },
   "repository": {
     "type": "git",
@@ -16,10 +18,30 @@
   "description": "Worker Runner is a tool to assist use Web Worker",
   "homepage": "https://github.com/plohoj/worker-runner#readme",
   "type": "module",
-  "types": "./index.ts",
-  "main": "./dist/umd/worker-runner-core.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/esm/worker-runner-core.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/cjs/worker-runner-core.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.cts",
+  "main": "./dist/cjs/worker-runner-core.cjs",
   "module": "./dist/esm/worker-runner-core.js",
+  "unpkg": "./dist/umd/worker-runner-core.js",
+  "jsdelivr": "./dist/umd/worker-runner-core.js",
   "sideEffects": false,
+  "files": [
+    "dist",
+    "**/*.ts",
+    "!**/*.spec.ts"
+  ],
   "keywords": [
     "worker-runner"
   ],

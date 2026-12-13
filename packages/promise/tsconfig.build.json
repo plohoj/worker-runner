@@ -1,0 +1,20 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "declaration": true,
+        "skipLibCheck": true,
+        "declarationMap": true,
+        "emitDeclarationOnly": true,
+        "rootDir": "./",
+        "outDir": "./dist/types",
+        // Resolve @worker-runner/* through node_modules so dependents validate the published type entry.
+        "paths": {}
+    },
+    "exclude": [
+        "node_modules",
+        "dist",
+        "coverage",
+        "build.js",
+        "**/*.spec.ts"
+    ]
+}
