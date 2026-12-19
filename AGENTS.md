@@ -7,7 +7,7 @@ Worker Runner is an npm-workspaces monorepo publishing libraries that expose cla
 - `packages/core` — protocol/transport layer: connections, connection strategies, resolver base classes, plugins, errors, `TransferRunnerData`. No concrete resolvers.
 - `packages/promise` — Promise-based `RunnerResolverClient/Host/Local`; the main public API described in the root README.
 - `packages/rx` — RxJS variants; wraps core with `RxWorkerRunnerPlugin`.
-- `test/` — real-browser tests. `test/integration/` is the public-API integration suite; `test/support/` holds the resolver matrix and helpers (`resolver-list.ts`); `test/fixtures/` holds the runners/stubs shared with hosts (`runner-list.ts`); `test/hosts/` are the worker/iframe/shared-worker entry points.
+- `test/` — real-browser tests. `test/integration/` is the public-API integration suite; `test/support/` holds the resolver matrix/cases, custom matchers and setup; `test/fixtures/` holds the runners/stubs shared with hosts (`runner-list.ts`); `test/hosts/` are the worker/iframe/shared-worker entry points.
 
 ## Architecture
 
@@ -23,7 +23,7 @@ Worker Runner is an npm-workspaces monorepo publishing libraries that expose cla
 - Public API is exactly `packages/*/index.ts`. The promise barrel exports only resolvers; rx adds Rx errors/types; connection classes, plugins and transfer types come from `@worker-runner/core`. Use `export { type X }` for types.
 - Dependency direction: `core` ← `promise`, `core` ← `rx`; `core` stays protocol-only.
 - Transport: add `connections/<name>/*.connection-{client,host}.ts` (plus a channel if needed), export from core, then update `test/support/types/runner-resolver-name.ts`, `test/support/resolver-list.ts`, and `test/hosts/`. Client and host must agree on strategies and `DirectionInterceptPlugin` identifiers (`test/fixtures/connection-identifier.ts`).
-- Strategy: client/host pair under `connection-strategies/<name>/`, add it to `ConnectionStrategyEnum`, the host scripts, and the matrix arrays. `RunnerResolverLocal` takes `connectionStrategy` (host class, singular); connected resolvers take `connectionStrategies` (client classes, array).
+- Strategy: client/host pair under `connection-strategies/<name>/`, add it to `ConnectionStrategyEnum`, the `test/support/resolver-list.ts` factories, and the host scripts. `RunnerResolverLocal` takes `connectionStrategy` (host class, singular); connected resolvers take `connectionStrategies` (client classes, array).
 - Plugin: implement `IInterceptPlugin`, `ITransferPlugin`, `IErrorSerializationPlugin`, or `IPluginsPack`. Resolver-level `plugins` cover the full chain and are unshifted ahead of connection-level (intercept-only) plugins; both sides need their own config. Rx resolvers append `RxWorkerRunnerPlugin` automatically.
 - Default tokens are `<ClassName>Token` from `constructor.name`: pass explicit `{ token, runner }` for minified or separately built client/host. Test runners go in `test/fixtures/runner-list.ts`.
 - Packages ship `dist/{esm,cjs,umd}` plus bundled declarations at `dist/index.d.ts` (import) and `dist/index.d.cts` (require). Both declaration bundles have identical content: the `.cts` extension tells TypeScript that the `require` entry is CommonJS (under `"type": "module"` a plain `.d.ts` is ESM). Keep `types` before `default` inside each `exports` condition and keep `npm run pack:check` green.
@@ -55,11 +55,12 @@ Workspaces build with their own `build.js`: `tools/build-package.js` holds the s
 - Tests run through `@vitest/browser-playwright`; there is no Node/jsdom path. Missing-browser errors mean `npx playwright install` has not been run.
 - Tests run against the package sources: `vitest.config.js` aliases `@worker-runner/*` to `packages/*/index.ts`, so no build is needed and `npm start` picks up source changes live. Type-aware lint resolves the same barrels through the root `tsconfig.json` paths; only `npm run build` / `npm run pack:check` validate the published `dist` entry points.
 - Prefer integration tests over unit tests whenever possible; use unit tests only for behavior that cannot be covered through the public API.
-- Cover cross-transport/package behavior through `test/support/resolver-list.ts` with `pickResolverFactories` / `pickApartResolverFactories` + `each`, not ad-hoc resolvers.
-- Matrix `describe` blocks reuse one resolver (`run()` in `beforeAll`, `destroy()` in `afterAll`); tests that destroy it restore it with `run()`.
+- Cover cross-transport/package behavior through `test/support/resolver-list.ts` using `describe.for` with `getResolverCases(...parts)` / `getApartResolverCases()`.
+- Matrix suites reuse one resolver via `aroundAll` (`run()` before, `destroy()` in `finally`); apart cases create/destroy their manager per test.
+- Use the global `toBeErrorContaining(errorConstructor, sample?)` matcher (`test/support/setup.ts`) for errors.
 - Hosts are separate Vite-served entry points (`test/hosts/worker-host.ts`, `shared-worker-host.ts`, `iframe-host.html` → `iframe-host.ts`) and are never imported by specs; one instance per spec file.
 - Host scripts and the matrix must stay in sync (transports, strategies, `DirectionInterceptPlugin` identifiers); otherwise strategy negotiation fails.
-- Matrix names are `Package#Transport#Strategy`, and the factory records use `satisfies`, so new names require updating `test/support/types/runner-resolver-name.ts`.
+- Matrix names are `Package#Transport#Strategy` (and `Package#Apart` for apart cases), and factory records use `satisfies`, so new names require updating `test/support/types/runner-resolver-name.ts`.
 - Runner stubs run in both the test page and host realm: keep them realm-agnostic with prototype methods.
 
 ## Code constraints

@@ -10,6 +10,7 @@
         // Resolve @worker-runner/* through node_modules so dependents validate the published type entry.
         "paths": {}
     },
+    "include": ["./"],
     "exclude": [
         "node_modules",
         "dist",
