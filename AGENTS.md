@@ -54,6 +54,7 @@ Workspaces build with their own `build.js`: `tools/build-package.js` holds the s
 
 - Tests run through `@vitest/browser-playwright`; there is no Node/jsdom path. Missing-browser errors mean `npx playwright install` has not been run.
 - Tests run against the package sources: `vitest.config.js` aliases `@worker-runner/*` to `packages/*/index.ts`, so no build is needed and `npm start` picks up source changes live. Type-aware lint resolves the same barrels through the root `tsconfig.json` paths; only `npm run build` / `npm run pack:check` validate the published `dist` entry points.
+- Prefer integration tests over unit tests whenever possible; use unit tests only for behavior that cannot be covered through the public API.
 - Cover cross-transport/package behavior through `test/support/resolver-list.ts` with `pickResolverFactories` / `pickApartResolverFactories` + `each`, not ad-hoc resolvers.
 - Matrix `describe` blocks reuse one resolver (`run()` in `beforeAll`, `destroy()` in `afterAll`); tests that destroy it restore it with `run()`.
 - Hosts are separate Vite-served entry points (`test/hosts/worker-host.ts`, `shared-worker-host.ts`, `iframe-host.html` → `iframe-host.ts`) and are never imported by specs; one instance per spec file.

@@ -382,7 +382,7 @@ export class RunnerEnvironmentClient {
     ): Promise<void> {
         const { disconnectReason } = this.actionController.connectionChannel;
         if (disconnectReason) {
-            throw new ConnectionClosedError(this.getConnectionClosedConfig({ disconnectReason }));
+            return Promise.reject(new ConnectionClosedError(this.getConnectionClosedConfig({ disconnectReason })));
         }
         if (this.destroyProcess$) {
             return this.destroyProcess$;

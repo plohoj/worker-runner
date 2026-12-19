@@ -1,4 +1,4 @@
-import { ConnectionClosedError, DisconnectReason, RunnerDefinitionCollection, RunnerDestroyError, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { ConnectionClosedError, DisconnectReason, RUNNER_ENVIRONMENT_CLIENT, RunnerDefinitionCollection, RunnerDestroyError, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { each } from '../support/utils/each';
 import { pickResolverFactories } from '../support/utils/pick-resolver-factories';
@@ -82,6 +82,20 @@ each(pickResolverFactories(), (mode, resolverFactory) =>
                 disconnectReason: DisconnectReason.RunnerDestroyed,
                 name: ConnectionClosedError.name,
                 stack: expect.stringMatching(/.+/),
+            });
+        });
+
+        test('should return a rejected Promise when destroying an already destroyed Runner environment directly', async () => {
+            const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
+
+            await executableStubRunner.destroy();
+
+            const destroyPromise$ = executableStubRunner[RUNNER_ENVIRONMENT_CLIENT].destroy();
+
+            expect(destroyPromise$).toBeInstanceOf(Promise);
+            await expect(destroyPromise$).rejects.toMatchObject({
+                constructor: ConnectionClosedError,
+                disconnectReason: DisconnectReason.RunnerDestroyed,
             });
         });
     }),
