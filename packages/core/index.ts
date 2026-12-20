@@ -23,8 +23,8 @@ export { WindowMessageEventConnectionHost } from './connections/window-message-e
 export { WorkerConnectionClient } from './connections/worker/worker.connection-client';
 export { WorkerConnectionHost } from './connections/worker/worker.connection-host';
 export { type ICoreCodeToErrorMap } from './errors/core-error-code-map';
-export { WORKER_RUNNER_ERROR_MESSAGES, type IRunnerExecuteMessageConfig, type IRunnerMessageConfig } from './errors/error-message';
-export { formatWorkerRunnerName } from './errors/format-worker-runner-name';
+export { WORKER_RUNNER_ERROR_MESSAGES } from './errors/error-message';
+export { formatWorkerRunnerName, type IRunnerExecuteMessageConfig, type IRunnerMessageConfig, type IRunnerNameConfig } from './errors/format-worker-runner-name';
 export { normalizeError } from './errors/normalize-error';
 export { ConnectionClosedError, RunnerDataTransferError, RunnerDestroyError, RunnerExecuteError, RunnerInitError, RunnerNotFound, RunnerResolverHostDestroyError } from './errors/runner-errors';
 export { combineErrorConfig, WorkerRunnerError, WorkerRunnerUnexpectedError, type IWorkerRunnerErrorConfig } from './errors/worker-runner-error';

@@ -1,4 +1,4 @@
-import { ConnectionClosedError, DisconnectReason, ResolvedRunner, RUNNER_ENVIRONMENT_CLIENT, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { ConnectionClosedError, DisconnectReason, ResolvedRunner, RUNNER_ENVIRONMENT_CLIENT, WORKER_RUNNER_ERROR_MESSAGES, WorkerRunnerUnexpectedError } from '@worker-runner/core';
 import { aroundAll, describe, expect, test, vi } from 'vitest';
 import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
 import { WithOtherInstanceStubRunner } from '../fixtures/stubs/with-other-instance-stub.runner';
@@ -74,6 +74,40 @@ describe.for(getResolverCases())('$mode disconnect runner', ({ resolverFactory }
         await expect(disconnectPromise$).rejects.toBeErrorContaining(ConnectionClosedError, {
             disconnectReason: DisconnectReason.RunnerDisconnected,
         });
+    });
+
+    test('should reject destroy while disconnect is in progress', async () => {
+        const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
+
+        const disconnectPromise$ = executableStubRunner.disconnect();
+        const destroyPromise$ = executableStubRunner.destroy();
+
+        await expect(destroyPromise$).rejects.toBeErrorContaining(WorkerRunnerUnexpectedError, {
+            message: WORKER_RUNNER_ERROR_MESSAGES.ACTION_IN_PROGRESS({
+                token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                runnerName: ExecutableStubRunner.name,
+                requestedOperation: 'destroy',
+                pendingOperation: 'disconnect',
+            }),
+        });
+        await disconnectPromise$;
+    });
+
+    test('should reject concurrent disconnect calls', async () => {
+        const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
+
+        const disconnectPromise$ = executableStubRunner.disconnect();
+        const repeatedDisconnectPromise$ = executableStubRunner.disconnect();
+
+        await expect(repeatedDisconnectPromise$).rejects.toBeErrorContaining(WorkerRunnerUnexpectedError, {
+            message: WORKER_RUNNER_ERROR_MESSAGES.ACTION_IN_PROGRESS({
+                token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                runnerName: ExecutableStubRunner.name,
+                requestedOperation: 'disconnect',
+                pendingOperation: 'disconnect',
+            }),
+        });
+        await disconnectPromise$;
     });
 });
 

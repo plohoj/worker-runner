@@ -1,4 +1,4 @@
-import { ConnectionClosedError, DisconnectReason, RUNNER_ENVIRONMENT_CLIENT, RunnerDefinitionCollection, RunnerDestroyError, WORKER_RUNNER_ERROR_MESSAGES } from '@worker-runner/core';
+import { ConnectionClosedError, DisconnectReason, RUNNER_ENVIRONMENT_CLIENT, RunnerDefinitionCollection, RunnerDestroyError, WORKER_RUNNER_ERROR_MESSAGES, WorkerRunnerUnexpectedError } from '@worker-runner/core';
 import { aroundAll, describe, expect, test, vi } from 'vitest';
 import { ErrorStubRunner } from '../fixtures/stubs/error-stub.runner';
 import { EXECUTABLE_STUB_RUNNER_TOKEN, ExecutableStubRunner } from '../fixtures/stubs/executable-stub.runner';
@@ -84,6 +84,40 @@ describe.for(getResolverCases())('$mode destroy runner:', ({ resolverFactory }) 
         await expect(destroyPromise$).rejects.toBeErrorContaining(ConnectionClosedError, {
             disconnectReason: DisconnectReason.RunnerDestroyed,
         });
+    });
+
+    test('should reject disconnect while destroy is in progress', async () => {
+        const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
+
+        const destroyPromise$ = executableStubRunner.destroy();
+        const disconnectPromise$ = executableStubRunner.disconnect();
+
+        await expect(disconnectPromise$).rejects.toBeErrorContaining(WorkerRunnerUnexpectedError, {
+            message: WORKER_RUNNER_ERROR_MESSAGES.ACTION_IN_PROGRESS({
+                token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                runnerName: ExecutableStubRunner.name,
+                requestedOperation: 'disconnect',
+                pendingOperation: 'destroy',
+            }),
+        });
+        await destroyPromise$;
+    });
+
+    test('should reject concurrent destroy calls', async () => {
+        const executableStubRunner = await resolver.resolve(ExecutableStubRunner);
+
+        const destroyPromise$ = executableStubRunner.destroy();
+        const repeatedDestroyPromise$ = executableStubRunner.destroy();
+
+        await expect(repeatedDestroyPromise$).rejects.toBeErrorContaining(WorkerRunnerUnexpectedError, {
+            message: WORKER_RUNNER_ERROR_MESSAGES.ACTION_IN_PROGRESS({
+                token: EXECUTABLE_STUB_RUNNER_TOKEN,
+                runnerName: ExecutableStubRunner.name,
+                requestedOperation: 'destroy',
+                pendingOperation: 'destroy',
+            }),
+        });
+        await destroyPromise$;
     });
 });
 

@@ -5,6 +5,7 @@ import { DataForSendRunner } from "../../connection-strategies/base/prepared-for
 import { DisconnectReason } from '../../connections/base/disconnect-reason';
 import { WORKER_RUNNER_ERROR_MESSAGES } from '../../errors/error-message';
 import { ConnectionClosedError, IConnectionClosedErrorConfig } from '../../errors/runner-errors';
+import { WorkerRunnerUnexpectedError } from '../../errors/worker-runner-error';
 import { ErrorSerializationPluginsResolver } from '../../plugins/error-serialization-plugin/base/error-serialization-plugins.resolver';
 import { PluginsResolver } from '../../plugins/plugins.resolver';
 import { TransferPluginSendData } from '../../plugins/transfer-plugin/base/transfer-plugin-data';
@@ -68,6 +69,8 @@ export class RunnerEnvironmentClient {
      * * Throws an event when the destruction process is completed
      */
     private destroyAction$?: Promise<void>;
+    /** Type of the operation tracked by {@link destroyAction$} */
+    private destroyActionType?: RunnerEnvironmentClientAction.DESTROY | RunnerEnvironmentClientAction.DISCONNECT;
 
     private _resolvedRunner?: ResolvedRunner<RunnerConstructor> | undefined;
     private _isMarkedForTransfer = false;
@@ -388,34 +391,50 @@ export class RunnerEnvironmentClient {
             return this.destroyProcess$;
         }
         if (this.destroyAction$) {
-            return this.destroyAction$;
+            return Promise.reject(new WorkerRunnerUnexpectedError({
+                message: WORKER_RUNNER_ERROR_MESSAGES.ACTION_IN_PROGRESS({
+                    ...this.runnerDescription,
+                    requestedOperation: action.type === RunnerEnvironmentClientAction.DISCONNECT
+                        ? 'disconnect'
+                        : 'destroy',
+                    pendingOperation: this.destroyActionType === RunnerEnvironmentClientAction.DISCONNECT
+                        ? 'disconnect'
+                        : 'destroy',
+                }),
+            }));
         }
 
+        this.destroyActionType = action.type;
         this.destroyAction$ = (async () => {
-            type IResponseAction = | IRunnerEnvironmentHostDisconnectedAction
-                | IRunnerEnvironmentHostDestroyedAction
-                | IRunnerEnvironmentHostErrorAction;
-            let responseAction: (IResponseAction & IActionWithId<string>) | PromiseInterrupter;
-            const disconnectReason = action.type === RunnerEnvironmentClientAction.DISCONNECT
-                ? DisconnectReason.RunnerDisconnected
-                : DisconnectReason.RunnerDestroyed;
             try {
-                responseAction = await Promise.race([
-                    // WARNING interrupter should be before send action
-                    this.destroyInterrupter.promise,
-                    this.actionController.resolveAction<typeof action, IResponseAction>(action),
-                ]);
-            } catch (error) {
+                type IResponseAction = | IRunnerEnvironmentHostDisconnectedAction
+                    | IRunnerEnvironmentHostDestroyedAction
+                    | IRunnerEnvironmentHostErrorAction;
+                let responseAction: (IResponseAction & IActionWithId<string>) | PromiseInterrupter;
+                const disconnectReason = action.type === RunnerEnvironmentClientAction.DISCONNECT
+                    ? DisconnectReason.RunnerDisconnected
+                    : DisconnectReason.RunnerDestroyed;
+                try {
+                    responseAction = await Promise.race([
+                        // WARNING interrupter should be before send action
+                        this.destroyInterrupter.promise,
+                        this.actionController.resolveAction<typeof action, IResponseAction>(action),
+                    ]);
+                } catch (error) {
+                    await this.handleDestroy({ disconnectReason });
+                    throw error;
+                }
+                if (responseAction instanceof PromiseInterrupter) {
+                    return this.destroyProcess$;
+                }
                 await this.handleDestroy({ disconnectReason });
-                throw error;
-            }
-            if (responseAction instanceof PromiseInterrupter) {
-                return this.destroyProcess$;
-            }
-            await this.handleDestroy({ disconnectReason });
-            if (responseAction.type === RunnerEnvironmentHostAction.ERROR) {
-                // eslint-disable-next-line @typescript-eslint/only-throw-error
-                throw this.errorSerialization.deserializeError(responseAction.error);
+                if (responseAction.type === RunnerEnvironmentHostAction.ERROR) {
+                    // eslint-disable-next-line @typescript-eslint/only-throw-error
+                    throw this.errorSerialization.deserializeError(responseAction.error);
+                }
+            } finally {
+                this.destroyAction$ = undefined;
+                this.destroyActionType = undefined;
             }
         })();
         return this.destroyAction$;
